@@ -6,16 +6,22 @@ const T = (name, fn) => ({ name, fn });
 module.exports = [T('physical reachability', async () => {
   const qs = new URLSearchParams(location.search), [si, sn] = (qs.get('shard') || '0/1').split('/').map(Number), only = qs.get('rooms');
   const W = game.assets.world, P = game.player, I = game.input, STEP = 1 / 120, out = [], t0 = performance.now();
-  for (const a of ['dash', 'walljump', 'doublejump', 'grapple', 'bow', 'spell']) game.save.abilities[a] = qs.get('noab') ? 0 : 1;
+  const KIT = !!qs.get('kit'); // ?kit=1: use the abilities the kit says the player holds in each room, seals closed
+  const setAb = (list) => { for (const a of ['dash', 'walljump', 'doublejump', 'grapple', 'bow', 'spell']) game.save.abilities[a] = list ? (list.includes(a) ? 1 : 0) : (qs.get('noab') ? 0 : 1); };
+  setAb(null);
+  const openGroups = (room, extra) => { for (const g of room.groups.values()) if (!g.open) { if (!KIT) { if (!qs.get('noab')) room.openGroup(g, true); } else if (g.kind !== 'seal' || (extra && g.need.every(n => extra.includes(n)))) room.openGroup(g, true); } };
   const realHaz = game.hazardHit.bind(game); let hz = false; game.hazardHit = () => { hz = true; };
+  const realChange = game.changeRoom.bind(game); game.changeRoom = async () => {};
   const rooms = W.rooms.filter((r, i) => only ? only.split(',').includes(r.id) : i % sn === si);
   const D = [-1, 1], trials = [];
   for (const d of D) trials.push({ walk: d, n: 240 });
   for (const th of [4, 12, 40]) trials.push({ d: 0, th, n: 150 });
   for (const d of D) for (const th of [4, 12, 40]) for (const pr of [0, 16]) for (const dd of [0, 14]) trials.push({ d, th, pr, dd, n: 170 });
-  for (const d of D) for (const pr of [0, 16]) for (const dd of [0, 14]) for (const ex of [{ dj: 30 }, { dj: 50 }, { dash: 20 }, { dash: 45 }, { dj: 30, dash: 55 }, { dash: 15, dj: 40 }]) trials.push({ d, th: 40, pr, dd, ...ex, n: 220 });
-  for (const ex of [{ dj: 30 }, { dj: 50 }]) trials.push({ d: 0, th: 40, ...ex, n: 200 });
-  for (const d of D) for (const mode of ['hold', 'zig']) trials.push({ climb: d, mode, n: 420 });
+  // the first jump is released (frame 20) before the second press, so the double jump actually fires
+  for (const d of D) for (const pr of [0, 16]) for (const dd of [0, 14]) for (const ex of [{ dj: 26 }, { dj: 38 }, { dash: 20 }, { dash: 45 }, { dj: 30, dash: 55 }, { dash: 15, dj: 40 }]) trials.push({ d, th: ex.dj ? 20 : 40, pr, dd, ...ex, n: 220 });
+  for (const ex of [{ dj: 26 }, { dj: 34 }, { dj: 44 }]) trials.push({ d: 0, th: 20, ...ex, n: 200 });
+  for (const d of D) for (const dj of [26, 34]) for (const dd of [40, 52, 64]) trials.push({ d, th: 20, dd, dj, n: 240 });
+  for (const d of D) for (const mode of ['hold', 'zig']) trials.push({ climb: d, mode, n: 1300 });
   for (const d of [-1, 0, 1]) for (const air of [0, 1]) for (const post of [null, { dj: 2 }, { dj: 12 }, { dash: 2 }, { dash: 14 }, { dj: 4, dash: 24 }, { dash: 4, dj: 20 }]) if (d || !post) trials.push({ grap: d, air, post, n: 320 });
   const keysFor = (tr, f, st) => {
     const k = {};
@@ -36,11 +42,13 @@ module.exports = [T('physical reachability', async () => {
   const reset = (x, y) => { Object.assign(P, { x, y, px: x, py: y, vx: 0, vy: 0, onGround: true, dashT: 0, dashCd: 0, grap: null, wall: 0, wjLock: 0, jumping: false, canDash: true, airJumps: 1, atk: null, hurtT: 0, invul: 99, entryShield: 0, control: true, sitting: false, coyote: 0.06, bowT: -1, castT: -1, healT: 0, wallHold: 0, charging: false, dead: false, fx: [], trail: [] }); I.virtual = {}; I.pressTime = {}; I._prev = {}; I.down = {}; I.pressed = {}; I.poll(STEP); };
   for (const r of rooms) {
     const rt = performance.now();
-    await game.loadRoom(r.id, r.gates ? null : null); let room = game.room; game.enemies = [];
-    if (!qs.get('noab')) for (const g of room.groups.values()) if (!g.open) room.openGroup(g, true);
+    for (const k of Object.keys(game.save.flags)) if (k.startsWith('seal:')) delete game.save.flags[k];
+    const rd = game.assets.roomBundle ? game.assets.roomBundle[r.id] : null; if (KIT) setAb((rd && rd.have) || []);
+    await game.loadRoom(r.id, null); let room = game.room; game.enemies = []; if (KIT) setAb(room.data.have || []);
+    openGroups(room);
     const gates = room.gates, starts = [];
-    for (const g of gates) { await game.loadRoom(r.id, g.id); room = game.room; if (!qs.get('noab')) for (const gg of room.groups.values()) if (!gg.open) room.openGroup(gg, true); game.enemies = []; game.sim([[150, '']]); if (game.room === room && P.onGround) starts.push({ x: P.x, y: P.y, from: g.id }); }
-    if (game.room !== room) { await game.loadRoom(r.id, null); room = game.room; for (const gg of room.groups.values()) if (!gg.open) room.openGroup(gg, true); }
+    for (const g of gates) { await game.loadRoom(r.id, g.id); room = game.room; openGroups(room); game.enemies = []; game.sim([[150, '']]); if (game.room === room && P.onGround) starts.push({ x: P.x, y: P.y, from: g.id }); }
+    if (game.room !== room) { await game.loadRoom(r.id, null); room = game.room; openGroups(room); }
     game.enemies = []; game.hooks = game.hooks || [];
     const Wd = room.w, H = room.h, nodes = new Map(), edges = new Map();
     const keyOf = (x, y) => Math.floor(y + 0.05) * Wd + Math.floor(x);
@@ -76,11 +84,18 @@ module.exports = [T('physical reachability', async () => {
       return near(g.x + 0.5, g.y, 1.5); };
     const missing = [], allSeen = new Set(), allTouched = new Set();
     for (const s of starts) {
-      const R = bfs(s); for (const k of R.seen) allSeen.add(k); for (const t of R.touched) allTouched.add(t);
+      const R = bfs(s); if (qs.get('mapfrom') === s.from) { allSeen.clear(); allTouched.clear(); for (const k of R.seen) allSeen.add(k); for (const t of R.touched) allTouched.add(t); allSeen.frozen = true; } if (!allSeen.frozen) for (const k of R.seen) allSeen.add(k); if (!allSeen.frozen) for (const t of R.touched) allTouched.add(t);
       const near = (x, y, rad) => { for (let yy = Math.floor(y - rad); yy <= Math.ceil(y + rad); yy++) for (let xx = Math.floor(x - rad); xx <= Math.ceil(x + rad); xx++) if (R.seen.has(yy * Wd + xx) || R.touched.has(yy * Wd + xx)) return true; return false; };
-      const cant = gates.filter(g => g.id !== s.from && !gateHit(g, R.exits, near)).map(g => g.id);
+      const sg = gates.find(g => g.id === s.from), locked = g => g.lock && g.lock.length;
+      const cant = gates.filter(g => g.id !== s.from && !(KIT && (locked(g) || locked(sg) || (sg.dir === 'top' && g.dir !== 'bot'))) && !gateHit(g, R.exits, near)).map(g => g.id);
       if (cant.length) missing.push(`from ${s.from} cannot reach ${cant.join(', ')}`);
     }
+    if (KIT) for (const g of gates.filter(g => g.lock && g.lock.length)) {
+      const from = starts.find(st => { const gg = gates.find(x => x.id === st.from); return !(gg.lock && gg.lock.length) && gg.dir !== 'top'; }); if (!from) continue;
+      const ab = [...new Set([...(room.data.have || []), ...g.lock])]; setAb(ab); openGroups(room, ab); edges.clear();
+      const R = bfs(from); const near = (x, y, rad) => { for (let yy = Math.floor(y - rad); yy <= Math.ceil(y + rad); yy++) for (let xx = Math.floor(x - rad); xx <= Math.ceil(x + rad); xx++) if (R.seen.has(yy * Wd + xx) || R.touched.has(yy * Wd + xx)) return true; return false; };
+      if (!gateHit(g, R.exits, near)) missing.push(`locked ${g.id} (${g.lock.join('+')}) not reachable even with it, from ${from.from}`);
+      setAb(room.data.have || []); edges.clear(); for (const gg of room.groups.values()) if (gg.kind === 'seal' && gg.open) { gg.open = false; for (const [x, y] of gg.cells) room.cells[y * room.w + x] = 3; delete game.save.flags[gg.key]; } }
     const nearAll = (x, y, rad) => { for (let yy = Math.floor(y - rad); yy <= Math.ceil(y + rad); yy++) for (let xx = Math.floor(x - rad); xx <= Math.ceil(x + rad); xx++) if (allSeen.has(yy * Wd + xx) || allTouched.has(yy * Wd + xx)) return true; return false; };
     for (const o of room.data.objects) if (['bench', 'npc', 'lever', 'token', 'item', 'grant'].includes(o.k)) { if (!nearAll(o.x + 0.5, o.y + 0.5, o.k === 'lever' ? 1.8 : 1.3)) missing.push(`${o.k} ${o.name || o.ability || ''} at ${o.x},${o.y} unreachable`); }
     if (starts.length < gates.length) missing.push('no standing start for ' + gates.filter(g => !starts.some(s => s.from === g.id)).map(g => g.id).join(','));
@@ -89,7 +104,7 @@ module.exports = [T('physical reachability', async () => {
     out.push({ room: r.id, starts: starts.map(s => s.from).join(','), nodes: allSeen.size, frames, secs: +((performance.now() - rt) / 1000).toFixed(1), missing });
     await new Promise(res => setTimeout(res, 5));
   }
-  game.hazardHit = realHaz;
+  game.hazardHit = realHaz; game.changeRoom = realChange;
   const bad = out.filter(o => o.missing && o.missing.length);
   return { maps: out.filter(o => o.map).map(o => o.map), rooms: out.length, secs: +((performance.now() - t0) / 1000).toFixed(0), problems: bad.length, bad, slow: out.filter(o => o.note) };
 })];

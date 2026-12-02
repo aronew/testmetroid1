@@ -49,7 +49,7 @@ for (const r of W.rooms) {
     id: r.id, zone: r.zone, role: r.role, w: t.w, h: t.h, biome: t.biome, type: t.type, dark: !!r.dark, env: r.env,
     gates: r.gates.map(g => ({ id: g.id, dir: g.dir, to: g.to, entry: g.entry, lock: g.lock, object: g.object, x: t.gates[g.id].x, y: t.gates[g.id].y })),
     rows: t.rows, locks: t.locks, surfaces: t.surfaces, hazards: t.hazards, objects: t.objects.filter(o => o.k !== 'gate'),
-    beats: t.beats, enemies: r.enemies, waves: r.waves, boss: r.boss, look: r.look, token: r.token || null, grant: r.grant || null,
+    have: t.have || [], beats: t.beats, enemies: r.enemies, waves: r.waves, boss: r.boss, look: r.look, token: r.token || null, grant: r.grant || null,
   };
   const s = JSON.stringify(room); bytes += s.length;
   fs.writeFileSync(path.join(out, 'rooms', r.id + '.json'), s);
