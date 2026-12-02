@@ -107,7 +107,7 @@ class Game {
   frame(now) {
     requestAnimationFrame(t => this.frame(t)); let dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; if (this.forceDt) dt = this.forceDt;
     if (this.simulating) return; if (this.freeze) { this.render(1); return; } this.input.poll(dt); this.audio.update(dt);
-    if (this.state === 'title') { this.time += dt; if (this.input.anyPressed) { this.audio.unlock(); this.state = 'play'; this.hud.start(false); const z = this.zoneOf(this.room.zone); this.hud.areaTitle(z.name, ''); this.save.zoneSeen[z.id] = 1; } this.updateCamera(dt, true); this.render(1); return; }
+    if (this.state === 'title') { this.time += dt; if (this.input.anyPressed) { this.audio.unlock(); this.state = 'play'; this.hud.start(false); const z = this.zoneOf(this.room.zone); this.hud.areaTitle(z.name, ''); this.save.zoneSeen[z.id] = 1; } this.fade = Math.min(1, this.fade + dt * 1.2); this.parts.update(dt); this.updateAmbient(dt); this.updateCamera(dt, true); this.render(1); return; }
     if (this.input.pressed.pause && !this.hud.dialog && !this.hud.mapOpen) { this.paused = !this.paused; this.hud.pause(this.paused); }
     if (this.input.pressed.map && !this.hud.dialog && !this.paused) this.hud.toggleMap();
     if (this.hud.mapOpen) { const mp = this.hud.mapPan; mp.x += this.input.axisX * dt * 160; mp.y -= this.input.axisY * dt * 160; this.hud.drawMap(); this.render(1); return; }

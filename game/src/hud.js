@@ -87,7 +87,7 @@ export class Hud {
   _num(L, x, y, n, col) { const s = String(Math.max(0, n | 0)); for (let i = 0; i < s.length; i++) { const d = DIGITS[+s[i]]; for (let p = 0; p < 15; p++) if (d[p] === '1') { L.rect(x + i * 5 + (p % 3) + 1, y + 5 - Math.floor(p / 3) - 1, 1, 1, [0, 0, 0], 0.6); L.rect(x + i * 5 + (p % 3), y + 5 - Math.floor(p / 3), 1, 1, col); } } }
 
   // ------------------------------------------------------------ map
-  toggleMap(on) { this.mapOpen = on ?? !this.mapOpen; this.mapPan = { x: 0, y: 0 }; this.q('#map').classList.toggle('show', this.mapOpen); if (this.mapOpen) this.drawMap(); }
+  toggleMap(on) { this.mapOpen = on ?? !this.mapOpen; this.mapPan = { x: 0, y: 0 }; this.q('#map').classList.toggle('show', this.mapOpen); this.el.classList.toggle('mapopen', this.mapOpen); if (this.mapOpen) this.drawMap(); }
   drawMap() {
     const g = this.g, W = g.assets.world, cv = this.q('#map canvas'), c = cv.getContext('2d'), s = g.save; c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
     const rooms = W.rooms.filter(r => r.rect); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -104,7 +104,7 @@ export class Hud {
       if (r.id === g.room.id && blink) { c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1); }
     }
     c.globalAlpha = 1; const z = W.zones.find(z => z.id === g.room.zone); const ab = Object.keys(s.abilities).filter(a => s.abilities[a]); const tk = Object.keys(s.tokens).length;
-    this.q('#map .legend').innerHTML = `<span style="color:#fff3c4">${z ? z.name : ''}</span><span>${Math.min(seen, W.rooms.length)}/${W.rooms.length} rooms</span><span>Needle ${s.needle + 1}</span><span>Sigils ${tk}/5</span>`;
+    this.q('#map .legend').innerHTML = `<span style="color:#fff3c4">${z ? z.name : ''}</span><span>${Math.min(seen, W.rooms.length)}/${W.rooms.length}</span><span>Sigils ${tk}/5</span>`;
   }
   pause(on) { this.q('#pause').classList.toggle('show', on); if (on) this.q('#pause .keys').innerHTML = [['Move', 'Arrows / WASD'], ['Jump', 'Z / Space'], ['Attack (hold: heavy)', 'X / J'], ['Dash', 'C / Shift'], ['Bow', 'F'], ['Spell', 'V'], ['Grapple', 'E'], ['Heal (hold)', 'Q'], ['Interact', 'Up'], ['Map', 'Tab / M'], ['Mute', 'N']].map(k => `<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join(''); }
   start(on) { this.q('#start').classList.toggle('show', on); }

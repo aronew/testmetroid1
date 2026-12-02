@@ -44,18 +44,19 @@
   #dialog .opts .sel { color: #fff; } #dialog .opts .sel::before { content: '- '; color: #e9dcae; } #dialog .opts .dis { color: #6b6659; }
   #map { inset: 0; background: rgba(4,4,9,.92); }
   #map.show { opacity: 1; } #map canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-  #map .legend { position: absolute; left: 0; right: 0; bottom: calc(3 * var(--u)); display: flex; gap: calc(12 * var(--u)); justify-content: center; color: #c9c3b0; white-space: nowrap; }
+  #map .legend { position: absolute; left: 0; right: 0; bottom: calc(3 * var(--u)); display: flex; gap: calc(8 * var(--u)); justify-content: center; color: #c9c3b0; white-space: nowrap; }
+  #ui.mapopen #title, #ui.mapopen #toast, #ui.mapopen #prompt { display: none; }
   #toast { left: 0; right: 0; bottom: calc(44 * var(--u)); text-align: center; color: #e9e2cc; }
   #toast.show { animation: card 3s steps(10) both; }
   #pause { inset: 0; background: rgba(4,4,9,.86); display: grid; place-content: center; text-align: center; }
   #pause.show { opacity: 1; } #pause h1 { font-weight: 400; font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(4 * var(--u)); text-transform: uppercase; margin: 0 0 calc(8 * var(--u)); }
   #pause .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(20 * var(--u)); text-align: left; }
   #pause .keys div { display: flex; justify-content: space-between; gap: calc(10 * var(--u)); } #pause .keys b { color: #e9dcae; font-weight: 400; }
-  #start { inset: 0; display: grid; place-content: center; text-align: center; background: radial-gradient(ellipse at center, rgba(4,4,10,.05) 20%, rgba(4,4,10,.78)); transition: opacity .8s; }
+  #start { inset: 0; display: grid; place-content: start center; padding-top: calc(30 * var(--u)); text-align: center; background: radial-gradient(ellipse at center, rgba(4,4,10,.05) 20%, rgba(4,4,10,.78)); transition: opacity .8s; }
   #start.show { opacity: 1; }
   #start .logo { font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(5 * var(--u)); text-indent: calc(5 * var(--u)); color: #fff3e0; text-shadow: 0 var(--u) 0 #b48ad0, 0 calc(2 * var(--u)) 0 #2a1c3c, 0 0 calc(10 * var(--u)) rgba(255,220,250,.45); }
   #start .tag { letter-spacing: calc(2 * var(--u)); color: #cfc9b8; margin-top: calc(4 * var(--u)); }
-  #start .press { margin-top: calc(40 * var(--u)); letter-spacing: calc(3 * var(--u)); text-transform: uppercase; animation: blink 1.6s steps(2) infinite; }
+  #start .press { position: absolute; left: 0; right: 0; bottom: calc(14 * var(--u)); letter-spacing: calc(3 * var(--u)); text-transform: uppercase; animation: blink 1.6s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .2 } }
 </style>
 </head>
