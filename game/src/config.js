@@ -1,8 +1,8 @@
-// Global constants. World units are tiles (y up); 1 tile = 16 px on a 384x216 internal screen (x5 = 1080p).
+// Global constants. World units are tiles (y up); 1 tile = 16 px on a 320x180 internal screen (x6 = 1080p), the Seeker pack's native resolution.
 // Movement numbers are the room kit's decoded defaults (data/movement.json) so the generated
 // geometry (5-tile jumps, 7-tile gaps, 10 with dash) fits the character.
 export const TILE = 16;
-export const VIEW_W = 384, VIEW_H = 216;
+export const VIEW_W = 320, VIEW_H = 180;
 export const VIEW_TW = VIEW_W / TILE, VIEW_TH = VIEW_H / TILE;
 export const STEP = 1 / 120;
 

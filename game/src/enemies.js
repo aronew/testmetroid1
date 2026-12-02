@@ -146,7 +146,7 @@ export class Enemy {
     if (this.ai === 'shield' && src && src.def && !src.def.dir && Math.sign(g.player.x - this.x) === this.face && this.state !== 'recover' && this.state !== 'strike') {
       g.audio.play('clang'); g.parts.sparks(this.x + this.face * this.w / 2, this.cy, -dirX, 6, [1, 0.9, 0.6]); this.kbx = dirX * 3; g.player.vx = -g.player.face * 9; g.fx.hitstop(0.05); this.invul = 0.15; return 'block';
     }
-    this.hp -= dmg; this.invul = ENEMY_INVUL; this.flash = 0.1; this.squash = 0.18;
+    this.hp -= dmg; this.invul = ENEMY_INVUL; this.flash = 0.06; this.squash = 0.18;
     this.kbx = dirX * kb * (this.heavy || this.boss ? 0.25 : 1); if (!this.fly && !this.heavy && !this.boss && kb > 6) this.vy = Math.max(this.vy, 3);
     if (this.state === 'wind' && !this.heavy && !this.boss) { this.state = this.ai === 'flyer' ? 'chase' : 'idle'; this.stun = 0.18; this.cool = 0.4; }
     if (this.hp <= 0) this.die(dirX, silent);
@@ -163,7 +163,7 @@ export class Enemy {
     const m = this.art.meta, a = m.anims[this.anim] || m.anims.idle; const x = this.px + (this.x - this.px) * alpha, y = this.py + (this.y - this.py) * alpha;
     let i = Math.floor(this.animT * a.fps); i = a.loop ? i % a.n : Math.min(a.n - 1, i);
     const f = { x: i * m.w, y: a.row * m.h, w: m.w, h: m.h }; const flip = (m.facing === 'left') === (this.face > 0);
-    let alphaV = 1, flash = this.flash > 0 ? (this.boss ? 0.28 : 0.38) : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
+    let alphaV = 1, flash = this.flash > 0 ? (this.boss ? 0.22 : 0.3) : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
     if (this.spawnT > 0) { alphaV = 1 - this.spawnT / 0.6; flash = 0.8; }
     const tele = this.tele > 0 ? 0.35 + 0.35 * Math.sin(this.tele * 40) : 0;
     const col = this.art.fallback ? this.tint || [1.0, 1.1, 1.4] : (this.tintC || [1.25, 1.25, 1.3]);

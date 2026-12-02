@@ -15,7 +15,7 @@ export class Hud {
       <div id="banner"><div class="k"></div><div class="t"></div><div class="d"></div></div>
       <div id="boss"><div class="bn"></div><div class="bar"><i></i><b></b></div></div>
       <div id="dialog"><div class="who"></div><div class="txt"></div><div class="opts"></div></div>
-      <div id="map"><canvas width="384" height="216"></canvas><div class="legend"></div></div>
+      <div id="map"><canvas width="320" height="180"></canvas><div class="legend"></div></div>
       <div id="toast"></div>
       <div id="pause"><h1>Paused</h1><div class="keys"></div></div>
       <div id="start"><div class="logo">THE SLEEPING REACH</div><div class="tag">a dream of two hundred rooms</div><div class="press">press any key</div></div>`;

@@ -14,48 +14,48 @@
   /* every size below is a whole number of game pixels (--s = screen px per game px); the font is a 12 px pixel face */
   #ui { position: absolute; inset: 0; pointer-events: none; --s: 5; --u: calc(1px * var(--s)); font-family: 'ReachSerif', Georgia, serif; font-size: calc(12 * var(--u)); line-height: calc(14 * var(--u)); overflow: hidden; letter-spacing: calc(1 * var(--u)); text-shadow: 0 var(--u) 0 #05050a, var(--u) 0 0 #05050a, calc(-1 * var(--u)) 0 0 #05050a, 0 calc(-1 * var(--u)) 0 #05050a; -webkit-font-smoothing: none; font-smooth: never; text-rendering: geometricPrecision; font-kerning: none; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'kern' 0, 'calt' 0; }
   #ui > div { position: absolute; opacity: 0; }
-  #title { left: 0; right: 0; top: calc(52 * var(--u)); text-align: center; }
+  #title { left: 0; right: 0; top: calc(38 * var(--u)); text-align: center; }
   #title.show { animation: card 4.2s steps(14) both; }
-  #title .name { font-size: calc(24 * var(--u)); line-height: calc(28 * var(--u)); letter-spacing: calc(4 * var(--u)); text-indent: calc(4 * var(--u)); text-transform: uppercase; }
+  #title .name { font-size: calc(24 * var(--u)); line-height: calc(28 * var(--u)); letter-spacing: calc(2 * var(--u)); text-indent: calc(2 * var(--u)); text-transform: uppercase; }
   #title .sub { letter-spacing: calc(3 * var(--u)); text-indent: calc(3 * var(--u)); text-transform: uppercase; color: #d8c48f; height: calc(14 * var(--u)); }
   #title .rule { width: calc(96 * var(--u)); height: var(--u); margin: calc(3 * var(--u)) auto 0; background: linear-gradient(90deg, transparent 0 8%, #e9dcae 8% 92%, transparent 92%); }
   @keyframes card { 0% { opacity: 0 } 14%, 74% { opacity: 1 } 100% { opacity: 0 } }
-  #prompt { left: 50%; bottom: calc(22 * var(--u)); transform: translateX(-50%); padding: calc(2 * var(--u)) calc(8 * var(--u)); letter-spacing: calc(2 * var(--u)); text-transform: uppercase; border-top: var(--u) solid #b9a878; border-bottom: var(--u) solid #b9a878; background: rgba(6,6,12,.7); white-space: nowrap; }
+  #prompt { left: 50%; bottom: calc(16 * var(--u)); transform: translateX(-50%); padding: calc(2 * var(--u)) calc(8 * var(--u)); letter-spacing: calc(2 * var(--u)); text-transform: uppercase; border-top: var(--u) solid #b9a878; border-bottom: var(--u) solid #b9a878; background: rgba(6,6,12,.7); white-space: nowrap; }
   #prompt.show { opacity: 1; }
   
-  #banner { left: 0; right: 0; top: calc(30 * var(--u)); text-align: center; padding: calc(8 * var(--u)) 0; background: linear-gradient(90deg, transparent, rgba(4,4,10,.86) 28%, rgba(4,4,10,.86) 72%, transparent); }
+  #banner { left: 0; right: 0; top: calc(22 * var(--u)); text-align: center; padding: calc(8 * var(--u)) 0; background: linear-gradient(90deg, transparent, rgba(4,4,10,.86) 28%, rgba(4,4,10,.86) 72%, transparent); }
   #banner.show { animation: card 4.5s steps(14) both; }
   #banner .k { letter-spacing: calc(3 * var(--u)); text-transform: uppercase; color: #d8c48f; }
-  #banner .t { font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(3 * var(--u)); text-transform: uppercase; color: #fff3c4; }
+  #banner .t { font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(2 * var(--u)); text-transform: uppercase; color: #fff3c4; }
   #banner .d { color: #d9d4c4; }
-  #boss { left: calc(150 * var(--u)); right: calc(14 * var(--u)); top: calc(8 * var(--u)); text-align: right; white-space: nowrap; transition: opacity .5s; }
+  #boss { left: calc(56 * var(--u)); right: calc(56 * var(--u)); bottom: calc(7 * var(--u)); text-align: center; white-space: nowrap; transition: opacity .5s; }
   #boss.show { opacity: 1; }
-  #boss .bn { letter-spacing: calc(2 * var(--u)); text-transform: uppercase; margin-bottom: calc(2 * var(--u)); }
+  #boss .bn { letter-spacing: calc(1 * var(--u)); text-transform: uppercase; margin-bottom: calc(2 * var(--u)); }
   #boss .bar { position: relative; height: calc(4 * var(--u)); background: #0a080e; box-shadow: 0 0 0 var(--u) #7d7058, 0 0 0 calc(2 * var(--u)) #0a080e; }
   #boss .bar i, #boss .bar b { position: absolute; left: 0; top: 0; bottom: 0; }
   #boss .bar::before, #boss .bar::after { content: ''; position: absolute; top: calc(-2 * var(--u)); width: calc(4 * var(--u)); height: calc(8 * var(--u)); background: #d9a441; box-shadow: 0 0 0 var(--u) #1c141c, inset calc(1 * var(--u)) calc(1 * var(--u)) 0 #ffe9a8; z-index: 2; }
   #boss .bar::before { left: calc(-5 * var(--u)); } #boss .bar::after { right: calc(-5 * var(--u)); }
   #boss .bar i { background: #b98a4a; } #boss .bar b { background: #efe8d2; box-shadow: inset 0 calc(-1 * var(--u)) 0 #b9b09a; }
-  #dialog { left: calc(48 * var(--u)); right: calc(48 * var(--u)); bottom: calc(10 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); background: rgba(5,5,11,.92); box-shadow: 0 0 0 var(--u) #8d8166, 0 0 0 calc(2 * var(--u)) #08080e; }
+  #dialog { left: calc(24 * var(--u)); right: calc(24 * var(--u)); bottom: calc(8 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); background: rgba(5,5,11,.92); box-shadow: 0 0 0 var(--u) #8d8166, 0 0 0 calc(2 * var(--u)) #08080e; }
   #dialog.show { opacity: 1; }
   #dialog .who { letter-spacing: calc(2 * var(--u)); text-transform: uppercase; color: #d8c48f; margin-bottom: calc(2 * var(--u)); }
-  #dialog .txt { min-height: calc(42 * var(--u)); }
+  #dialog .txt { min-height: calc(28 * var(--u)); }
   #dialog .opts div { padding: 0 calc(6 * var(--u)); color: #a9a392; }
   #dialog .opts .sel { color: #fff; } #dialog .opts .sel::before { content: '- '; color: #e9dcae; } #dialog .opts .dis { color: #6b6659; }
   #map { inset: 0; background: rgba(4,4,9,.92); }
   #map.show { opacity: 1; } #map canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
   #map .legend { position: absolute; left: 0; right: 0; bottom: calc(3 * var(--u)); display: flex; gap: calc(8 * var(--u)); justify-content: center; color: #c9c3b0; white-space: nowrap; }
   #ui.mapopen #title, #ui.mapopen #toast, #ui.mapopen #prompt { display: none; }
-  #toast { left: 0; right: 0; bottom: calc(44 * var(--u)); text-align: center; color: #e9e2cc; }
+  #toast { left: 0; right: 0; bottom: calc(34 * var(--u)); text-align: center; color: #e9e2cc; }
   #toast.show { animation: card 3s steps(10) both; }
   #pause { inset: 0; background: rgba(4,4,9,.86); display: grid; place-content: center; text-align: center; }
   #pause.show { opacity: 1; } #pause h1 { font-weight: 400; font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(4 * var(--u)); text-transform: uppercase; margin: 0 0 calc(8 * var(--u)); }
-  #pause .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(20 * var(--u)); text-align: left; }
+  #pause .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(12 * var(--u)); text-align: left; font-size: calc(12 * var(--u)); line-height: calc(13 * var(--u)); }
   #pause .keys div { display: flex; justify-content: space-between; gap: calc(10 * var(--u)); } #pause .keys b { color: #e9dcae; font-weight: 400; }
-  #start { inset: 0; display: grid; place-content: start center; padding-top: calc(30 * var(--u)); text-align: center; background: radial-gradient(ellipse at center, rgba(4,4,10,.05) 20%, rgba(4,4,10,.78)); transition: opacity .8s; }
+  #start { inset: 0; display: grid; place-content: start center; padding-top: calc(22 * var(--u)); text-align: center; background: radial-gradient(ellipse at center, rgba(4,4,10,.05) 20%, rgba(4,4,10,.78)); transition: opacity .8s; }
   #start.show { opacity: 1; }
-  #start .logo { font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(5 * var(--u)); text-indent: calc(5 * var(--u)); color: #fff3e0; text-shadow: 0 var(--u) 0 #b48ad0, 0 calc(2 * var(--u)) 0 #2a1c3c, 0 0 calc(10 * var(--u)) rgba(255,220,250,.45); }
-  #start .tag { letter-spacing: calc(2 * var(--u)); color: #cfc9b8; margin-top: calc(4 * var(--u)); }
+  #start .logo { font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(2 * var(--u)); text-indent: calc(2 * var(--u)); color: #fff3e0; text-shadow: 0 var(--u) 0 #b48ad0, 0 calc(2 * var(--u)) 0 #2a1c3c, 0 0 calc(10 * var(--u)) rgba(255,220,250,.45); }
+  #start .tag { letter-spacing: calc(1 * var(--u)); color: #cfc9b8; margin-top: calc(4 * var(--u)); }
   #start .press { position: absolute; left: 0; right: 0; bottom: calc(14 * var(--u)); letter-spacing: calc(3 * var(--u)); text-transform: uppercase; animation: blink 1.6s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .2 } }
 </style>
