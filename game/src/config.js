@@ -50,6 +50,6 @@ export const BIOME_TINT = {
   marsh: { accent2: [1.0, 0.75, 0.4], life: 'spores', fog: [0.20, 0.30, 0.16], fogAmt: 0.40, accent: [0.7, 1.0, 0.45], dust: [0.75, 0.95, 0.5] },
   foundry: { accent2: [0.5, 0.85, 1.0], life: 'embers', fog: [0.45, 0.18, 0.10], fogAmt: 0.30, accent: [1.0, 0.5, 0.2], dust: [1.0, 0.6, 0.3] },
   citadel: { accent2: [0.75, 0.6, 1.0], life: 'candle', fog: [0.30, 0.28, 0.40], fogAmt: 0.26, accent: [1.0, 0.86, 0.55], dust: [1.0, 0.95, 0.8] },
-  summit: { accent2: [1.0, 0.82, 0.55], life: 'snow', fog: [0.50, 0.60, 0.75], fogAmt: 0.34, accent: [0.85, 0.95, 1.0], dust: [1.0, 1.0, 1.0] },
+  summit: { accent2: [1.0, 0.82, 0.55], life: 'snow', fog: [0.34, 0.42, 0.56], fogAmt: 0.3, accent: [0.85, 0.95, 1.0], dust: [1.0, 1.0, 1.0] },
   dream: { accent2: [0.6, 0.95, 1.0], life: 'sparkle', fog: [0.50, 0.38, 0.60], fogAmt: 0.34, accent: [1.0, 0.8, 0.95], dust: [1.0, 0.85, 1.0] },
 };

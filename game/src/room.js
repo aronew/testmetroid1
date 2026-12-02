@@ -177,7 +177,10 @@ export class Room {
     const objNear = (x, y) => d.objects.some(o => o.x !== undefined && o.k !== 'enemy' && o.k !== 'rmark' && Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 4);
     const frontS = L.front.makeStatic(), backS = back;
     const jit = k => { const j = 0.94 + R() * 0.12; return [k[0] * j, k[1] * j * (0.98 + R() * 0.04), k[2] * j]; };
-    const place = (st, p, x, y, o = {}) => { const px = Math.round(x * TILE - p.w / 2), py = o.ceil ? Math.round(y * TILE - p.h) : Math.round(y * TILE); st.quad(p.tex, 0, 0, p.w, p.h, px, py - (o.sink || 0), p.w, p.h, { color: o.color, flipX: o.flip, alpha: o.alpha }); };
+    const place = (st, p, x, y, o = {}) => { const px = Math.round(x * TILE - p.w / 2), py = o.ceil ? Math.round(y * TILE - p.h) : Math.round(y * TILE);
+      // contact shadow: a two-row dark band under anything standing on the floor
+      if (!o.ceil && p.kind !== 'bg') { const sw = Math.max(6, Math.round(p.w * 0.8)); st.quad(gfx.white, 0, 0, 1, 1, Math.round(x * TILE - sw / 2), py, sw, 1, { color: [0.02, 0.02, 0.05], alpha: 0.55 }); st.quad(gfx.white, 0, 0, 1, 1, Math.round(x * TILE - sw / 2) + 2, py + 1, sw - 4, 1, { color: [0.02, 0.02, 0.05], alpha: 0.3 }); }
+      st.quad(p.tex, 0, 0, p.w, p.h, px, py - (o.sink || 0), p.w, p.h, { color: o.color, flipX: o.flip, alpha: o.alpha }); };
     // never the same prop twice in a row, and keep a gap between neighbours
     const pickDiff = (list, st) => { if (!list.length) return null; let p = list[Math.floor(R() * list.length)]; if (p === st.last && list.length > 1) p = list[(list.indexOf(p) + 1 + Math.floor(R() * (list.length - 1))) % list.length]; st.last = p; return p; };
     const dressTex = art.dress; const stF = { last: null, x: -99 }, stC = { last: null, x: -99 }, stB = { x: -99 };

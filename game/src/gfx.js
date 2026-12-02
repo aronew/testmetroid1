@@ -168,7 +168,7 @@ void main(){
   float f2 = fbm(wp * vec2(0.21, 0.30) - vec2(uTime * 0.05, 0.0) + 31.0);
   float fog = clamp((f1 * 0.75 + f2 * 0.45 - 0.28) * 1.6, 0.0, 1.0);
   fog = floor(fog * 6.0 + bayer(px)) / 6.0;
-  bg = mix(bg, uFog, clamp(uFogAmt * (0.95 + 0.7 * fog), 0.0, 0.85));
+  bg = mix(bg, uFog, clamp(uFogAmt * (1.35 + 0.8 * fog), 0.0, 0.88));
   vec4 w = texture2D(tWorld, vUv);
   vec3 L = texture2D(tLight, vUv).rgb;
   // quantise the light into bands with an ordered dither so shading stays pixel-art crisp
