@@ -41,8 +41,12 @@ export class Player {
     else if (dx < 0) { const tx = Math.floor(this.x - hw); for (let ty = y0; ty <= y1; ty++) if (r.solid(tx, ty)) { this.x = tx + 1 + hw + EPS; hit = -1; break; } }
     // corner correction in the air: clipping a ledge corner with the feet, or a tunnel lip with the head, by a
     // hair no longer stops you dead; the body slips up (or down) past it, as long as it fits there
-    if (hit && !this.onGround && this.dashT <= 0) { const nx = ox + dx;
-      for (const off of [0.08, 0.16, 0.24, 0.32]) { if (this.vy <= 4 && this._fits(nx, this.y + off) && this._fits(ox, this.y + off)) { this.y += off; this.x = nx; return 0; } if (this._fits(nx, this.y - off) && this._fits(ox, this.y - off) && !this._grounded()) { this.y -= off; this.x = nx; return 0; } } }
+    if (hit && !this.onGround && this.dashT <= 0) { const nx = ox + dx, tx = hit > 0 ? Math.floor(this.x + hw + 2 * EPS) : Math.floor(this.x - hw - 2 * EPS);
+      // feet just below a ledge top: step up onto the ledge (feet over it, standing on its top)
+      const lt = Math.floor(this.y + EPS) + 1;
+      if (this.vy <= 4 && lt - this.y <= 0.32 && r.solid(tx, lt - 1) && !r.solid(tx, lt)) { const xm = hit > 0 ? Math.max(nx, tx - 0.1) : Math.min(nx, tx + 1.1); if (this._fits(xm, lt + EPS)) { this.x = xm; this.y = lt + EPS; this.vy = Math.max(0, this.vy); return 0; } }
+      // head just under a tunnel lip: duck under it
+      for (const off of [0.08, 0.16, 0.24, 0.32]) if (this._fits(nx, this.y - off) && this._fits(ox, this.y - off) && !this._grounded()) { this.y -= off; this.x = nx; return 0; } }
     return hit;
   }
   _moveY(dy) {

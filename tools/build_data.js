@@ -28,9 +28,23 @@ const index = {
 };
 fs.writeFileSync(path.join(out, 'world.json'), JSON.stringify(index));
 
-let bytes = 0;
+// The kit's movement search treats a one-tile step down as a plain walk, but the hero's body is 1.4 tiles tall:
+// where rock overhangs the edge of that step (solid one tile above the lower side), the head hits it before the
+// feet leave the ledge, so the step can be neither walked down nor jumped up. Shave that single overhang tile.
+// Cells near an ability lock are left alone so no lock gets easier.
+function fitHero(t) {
+  const H = t.rows.length, W = t.w, g = t.rows.map(r => r.split(''));
+  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? '#' : g[H - 1 - y][x];
+  const sol = (x, y) => '#S|b'.includes(at(x, y)), free = (x, y) => !sol(x, y);
+  const near = (x, y) => (t.locks || []).some(L => L.at && Math.abs(L.at[0] - x) <= 6 && Math.abs(L.at[1] - y) <= 6);
+  let n = 0;
+  for (let pass = 0; pass < 3; pass++) for (let y = 2; y < H - 2; y++) for (let x = 1; x < W - 1; x++) for (const s of [-1, 1])
+    if (sol(x, y - 1) && free(x, y) && free(x, y + 1) && free(x + s, y) && free(x + s, y - 1) && at(x + s, y + 1) === '#' && !near(x + s, y + 1)) { g[H - 1 - (y + 1)][x + s] = ' '; n++; }
+  t.rows = g.map(r => r.join('')); return n;
+}
+let bytes = 0, shaved = 0;
 for (const r of W.rooms) {
-  const t = r.terrain;
+  const t = r.terrain; shaved += fitHero(t);
   const room = {
     id: r.id, zone: r.zone, role: r.role, w: t.w, h: t.h, biome: t.biome, type: t.type, dark: !!r.dark, env: r.env,
     gates: r.gates.map(g => ({ id: g.id, dir: g.dir, to: g.to, entry: g.entry, lock: g.lock, object: g.object, x: t.gates[g.id].x, y: t.gates[g.id].y })),
@@ -40,4 +54,4 @@ for (const r of W.rooms) {
   const s = JSON.stringify(room); bytes += s.length;
   fs.writeFileSync(path.join(out, 'rooms', r.id + '.json'), s);
 }
-console.log(`wrote world.json + ${W.rooms.length} rooms (${(bytes / 1e6).toFixed(2)} MB)`);
+console.log(`shaved ${shaved} overhang tiles; wrote world.json + ${W.rooms.length} rooms (${(bytes / 1e6).toFixed(2)} MB)`);

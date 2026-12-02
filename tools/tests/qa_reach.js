@@ -16,13 +16,16 @@ module.exports = [T('physical reachability', async () => {
   for (const d of D) for (const pr of [0, 16]) for (const dd of [0, 14]) for (const ex of [{ dj: 30 }, { dj: 50 }, { dash: 20 }, { dash: 45 }, { dj: 30, dash: 55 }, { dash: 15, dj: 40 }]) trials.push({ d, th: 40, pr, dd, ...ex, n: 220 });
   for (const ex of [{ dj: 30 }, { dj: 50 }]) trials.push({ d: 0, th: 40, ...ex, n: 200 });
   for (const d of D) for (const mode of ['hold', 'zig']) trials.push({ climb: d, mode, n: 420 });
-  for (const d of [-1, 0, 1]) for (const air of [0, 1]) trials.push({ grap: d, air, n: 260 });
+  for (const d of [-1, 0, 1]) for (const air of [0, 1]) for (const post of [null, { dj: 2 }, { dj: 12 }, { dash: 2 }, { dash: 14 }, { dj: 4, dash: 24 }, { dash: 4, dj: 20 }]) if (d || !post) trials.push({ grap: d, air, post, n: 320 });
   const keysFor = (tr, f, st) => {
     const k = {};
     if (tr.walk) { k[tr.walk < 0 ? 'left' : 'right'] = true; return k; }
     if (tr.climb) { // hold toward the climb side; kick off whenever clinging
-      let d = st.dir || tr.climb; if (f < 30 && f >= 0) k.jump = f < 20; if (P.wall && st.cool <= 0) { st.kick = 8; st.cool = 14; if (tr.mode === 'zig') st.dir = -P.wall; } if (st.kick > 0) { k.jump = true; st.kick--; } st.cool--; k[(st.dir || d) < 0 ? 'left' : 'right'] = true; return k; }
-    if (tr.grap !== undefined) { if (tr.air && f < 40) k.jump = true; if (tr.grap) k[tr.grap < 0 ? 'left' : 'right'] = true; k.up = true; if (f === (tr.air ? 25 : 3) || f === (tr.air ? 26 : 4)) k.grapple = true; return k; }
+      let d = st.dir || tr.climb; if (P.onGround && !st.kick) { st.gj = (st.gj || 0) + 1; if (st.gj > 4) st.kick = 16; } else st.gj = 0; if (P.wall && st.cool <= 0) { st.kick = 8; st.cool = 14; if (tr.mode === 'zig') st.dir = -P.wall; } if (st.kick > 0) { k.jump = true; st.kick--; } st.cool--; k[(st.dir || d) < 0 ? 'left' : 'right'] = true; return k; }
+    if (tr.grap !== undefined) { if (tr.air && f < 40) k.jump = true; if (tr.grap) k[tr.grap < 0 ? 'left' : 'right'] = true; if (!st.was) k.up = true; if (f === (tr.air ? 25 : 3) || f === (tr.air ? 26 : 4)) k.grapple = true;
+      if (P.grap) st.on = true; else if (st.on && !st.was) { st.was = f; }
+      if (st.was) { const g = f - st.was; if (tr.post && tr.post.dj !== undefined && g >= tr.post.dj && g < tr.post.dj + 10) k.jump = true; if (tr.post && tr.post.dash !== undefined && g >= tr.post.dash && g < tr.post.dash + 2) k.dash = true; }
+      return k; }
     const pr = tr.pr || 0, g = f - pr;
     if (tr.d && (f < pr || g >= (tr.dd || 0))) k[tr.d < 0 ? 'left' : 'right'] = true;
     if (g >= 0 && g < tr.th) k.jump = true;
@@ -50,8 +53,9 @@ module.exports = [T('physical reachability', async () => {
       const list = interesting(Math.floor(nd.x), nd.y) ? trials : trials.slice(0, 2);
       for (const tr of list) {
         reset(nd.x, nd.y + 0.001); hz = false; const st = { cool: 0 }; let air = 0, still = 0;
-        for (let f = 0; f < tr.n; f++) {
-          I.virtual = keysFor(tr, f, st); I.poll(STEP); P.update(STEP); frames++;
+        for (let f = 0; f < tr.n + 900; f++) {
+          if (f >= tr.n && (P.onGround || P.wall)) break;
+          I.virtual = f < tr.n ? keysFor(tr, f, st) : {}; I.poll(STEP); P.update(STEP); frames++;
           if (hz) break;
           if (P.x < 0.35) { e.exits.add('L' + Math.floor(P.y)); break; } if (P.x > Wd - 0.35) { e.exits.add('R' + Math.floor(P.y)); break; }
           if (P.y + P.h > H - 0.1) { e.exits.add('T' + Math.floor(P.x)); break; } if (P.y < 0.05) { e.exits.add('B' + Math.floor(P.x)); break; }
@@ -80,11 +84,12 @@ module.exports = [T('physical reachability', async () => {
     const nearAll = (x, y, rad) => { for (let yy = Math.floor(y - rad); yy <= Math.ceil(y + rad); yy++) for (let xx = Math.floor(x - rad); xx <= Math.ceil(x + rad); xx++) if (allSeen.has(yy * Wd + xx) || allTouched.has(yy * Wd + xx)) return true; return false; };
     for (const o of room.data.objects) if (['bench', 'npc', 'lever', 'token', 'item', 'grant'].includes(o.k)) { if (!nearAll(o.x + 0.5, o.y + 0.5, o.k === 'lever' ? 1.8 : 1.3)) missing.push(`${o.k} ${o.name || o.ability || ''} at ${o.x},${o.y} unreachable`); }
     if (starts.length < gates.length) missing.push('no standing start for ' + gates.filter(g => !starts.some(s => s.from === g.id)).map(g => g.id).join(','));
+    if (qs.get('map')) { let m = ''; for (let y = H - 1; y >= 0; y--) { let row = String(y).padStart(3) + ' '; for (let x = 0; x < Wd; x++) { const k = y * Wd + x; row += allSeen.has(k) ? 'o' : room.hazardAt(x, y) ? 'x' : room.solid(x, y) ? '#' : allTouched.has(k) ? '.' : ' '; } m += row + '\n'; } out.push({ room: r.id, map: m }); }
     if (timedOut) out.push({ room: r.id, note: 'timed out', nodes: nodes.size });
     out.push({ room: r.id, starts: starts.map(s => s.from).join(','), nodes: allSeen.size, frames, secs: +((performance.now() - rt) / 1000).toFixed(1), missing });
     await new Promise(res => setTimeout(res, 5));
   }
   game.hazardHit = realHaz;
   const bad = out.filter(o => o.missing && o.missing.length);
-  return { rooms: out.length, secs: +((performance.now() - t0) / 1000).toFixed(0), problems: bad.length, bad, slow: out.filter(o => o.note) };
+  return { maps: out.filter(o => o.map).map(o => o.map), rooms: out.length, secs: +((performance.now() - t0) / 1000).toFixed(0), problems: bad.length, bad, slow: out.filter(o => o.note) };
 })];
