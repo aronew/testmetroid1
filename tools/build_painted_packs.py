@@ -150,7 +150,11 @@ def prop_img(src, name):
     d = os.path.join(src, 'assets'); f = os.path.join(d, name + '.png')
     if not os.path.exists(f) and name in ALIAS: f = os.path.join(d, ALIAS[name] + '.png')
     if not os.path.exists(f): return None
-    im = Image.open(f).convert('RGBA'); bb = im.getbbox(); return im.crop(bb) if bb else im
+    im = Image.open(f).convert('RGBA')
+    # the painted props carry a faint near-transparent haze over the whole canvas: clear it and trim to the solid art,
+    # otherwise the art sits well above the floor it is placed on
+    a = im.getchannel('A'); im.putalpha(a.point(lambda v: 0 if v < 24 else v))
+    bb = a.point(lambda v: 255 if v > 60 else 0).getbbox(); return im.crop(bb) if bb else im
 
 
 def fit(im, w, h, align='bottom'):
