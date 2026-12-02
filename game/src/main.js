@@ -49,7 +49,7 @@ class Game {
   async loadRoom(id, entry, opts = {}) {
     const data = typeof id === 'object' ? id : await (await fetch(`data/rooms/${id}.json`)).json(); const prev = this.room; id = data.id;
     this.parts.clear(); this.enemies = []; this.objs = []; this.hooks = []; this.shots = []; this.projs = []; this.loot = []; this.shocks = []; this.rains = []; this.arena = null; this.bossRef = null; this.hud.boss(null);
-    const room = new Room(data, this); await room.build(); this.room = room; this.timers = this.timers.filter(t => t.keep);
+    const room = new Room(data, this); await room.build(); this.room = room; this.timers = this.timers.filter(t => t.keep); this.transition = false; this.respawning = false; this.player.control = true; this.autoWalk = null; this.input.virtual = {};
     const p = this.player; p.atk = null; p.grap = null; p.dashT = 0; p.trail = []; p.fx = [];
     if (entry && typeof entry === 'object') { p.place(entry.x, entry.y); }
     else if (!entry && data.objects.some(o => o.k === 'bench')) { const b = data.objects.find(o => o.k === 'bench'); p.place(b.x - 1.5, b.y); }
@@ -66,10 +66,10 @@ class Game {
     await this.spawnObjects(); this.snapCam();
     // environment from the kit's biome look
     const look = data.look, amb = hexRgb(look.ambient || '#888888'), k = (look.intensity || 0.8) * (room.dark ? 0.42 : 1.08), tint = room.tint, e = this.gfx.env;
-    e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08]; e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.7 : 1); e.bgTint = room.dark ? [0.38, 0.4, 0.5] : [0.78, 0.8, 0.9];
+    e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08]; e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.8 : 1.15); e.bgTint = room.dark ? [0.5, 0.52, 0.62] : [0.98, 1.0, 1.08];
     e.sat = Math.min(1.15, (look.saturation || 0.8) + 0.28); e.grade = look.gradeCurve || null; e.fgTint = [0.5, 0.5, 0.6]; e.vignette = room.dark ? 0.5 : 0.26; e.bloom = 0.8;
     this.audio.setBiome(data.biome, room.dark);
-    const z = this.zoneOf(room.zone); if (z && (!prev || prev.zone !== room.zone)) { this.hud.areaTitle(z.name, this.save.zoneSeen[z.id] ? '' : 'new region'); this.save.zoneSeen[z.id] = 1; }
+    const z = this.zoneOf(room.zone); if (z && prev && prev.zone !== room.zone) { this.hud.areaTitle(z.name, this.save.zoneSeen[z.id] ? '' : 'new region'); this.save.zoneSeen[z.id] = 1; }
     this.fade = 0; this.fadeTo = 1; this.persist();
   }
   async spawnObjects() {
@@ -107,10 +107,10 @@ class Game {
   frame(now) {
     requestAnimationFrame(t => this.frame(t)); let dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; if (this.forceDt) dt = this.forceDt;
     if (this.simulating) return; if (this.freeze) { this.render(1); return; } this.input.poll(dt); this.audio.update(dt);
-    if (this.state === 'title') { this.time += dt; if (this.input.anyPressed) { this.audio.unlock(); this.state = 'play'; this.hud.start(false); const z = this.zoneOf(this.room.zone); this.hud.areaTitle(z.name, ''); } this.updateCamera(dt, true); this.render(1); return; }
+    if (this.state === 'title') { this.time += dt; if (this.input.anyPressed) { this.audio.unlock(); this.state = 'play'; this.hud.start(false); const z = this.zoneOf(this.room.zone); this.hud.areaTitle(z.name, ''); this.save.zoneSeen[z.id] = 1; } this.updateCamera(dt, true); this.render(1); return; }
     if (this.input.pressed.pause && !this.hud.dialog && !this.hud.mapOpen) { this.paused = !this.paused; this.hud.pause(this.paused); }
     if (this.input.pressed.map && !this.hud.dialog && !this.paused) this.hud.toggleMap();
-    if (this.hud.mapOpen) { this.hud.drawMap(); this.render(1); return; }
+    if (this.hud.mapOpen) { const mp = this.hud.mapPan; mp.x += this.input.axisX * dt * 160; mp.y -= this.input.axisY * dt * 160; this.hud.drawMap(); this.render(1); return; }
     if (this.paused) { this.render(1); return; }
     if (this.hud.updateDialog(dt)) { this.time += dt; this.hud.update(dt); this.updateCamera(dt); this.render(1); return; }
     if (this.stopT > 0) { this.stopT -= dt; dt = 0; }

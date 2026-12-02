@@ -42,7 +42,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.004) discard;
   float a = t.a * vCol.a;
   if (vFx < 0.0 && vFx > -2.5) c = vCol.rgb;      // -3 : textured, with banded alpha;  -4 / -5 : textured / flat, top edge feathered with dither
   if (vFx < -3.5) { if (vFx < -4.5) c = vCol.rgb; float f = clamp((1.0 - vUv.y) / 0.34, 0.0, 1.0); if (f < b4(gl_FragCoord.xy) * 0.999 + 0.001) discard; }
-  else if (vFx < -1.5) { a = floor(a * 5.0 + 0.5) / 5.0; if (a <= 0.0) discard; }
+  else if (vFx < -1.5) { a = floor(a * 14.0 + 0.5) / 14.0; if (a <= 0.0) discard; }
   gl_FragColor = vec4(c, a); }`;
 
 function spriteMaterial(tex, add) {
@@ -97,7 +97,7 @@ export class Layer {
     this.quad(tex, f.x, f.y, f.w, f.h, left, bottom, w, h, o);
   }
   // sprite with a 1px silhouette outline so gameplay characters always separate from the scene
-  outlined(tex, f, wx, wy, o, oc, oa = 0.85) { const d = 1 / TILE, q = { ...o, flash: -1, color: oc, alpha: (o.alpha ?? 1) * oa }; this.sprite(tex, f, wx + d, wy, q); this.sprite(tex, f, wx - d, wy, q); this.sprite(tex, f, wx, wy + d, q); this.sprite(tex, f, wx, wy - d, q); this.sprite(tex, f, wx, wy, o); }
+  outlined(tex, f, wx, wy, o, oc, oa = 0.85, rim) { const d = 1 / TILE, q = { ...o, flash: -1, color: oc, alpha: (o.alpha ?? 1) * oa }; this.sprite(tex, f, wx + d, wy, q); this.sprite(tex, f, wx - d, wy, q); this.sprite(tex, f, wx, wy + d, q); this.sprite(tex, f, wx, wy - d, q); if (rim) this.sprite(tex, f, wx, wy + d, { ...o, flash: -1, color: rim, alpha: (o.alpha ?? 1) * 0.8 }); this.sprite(tex, f, wx, wy, o); }
   rect(x, y, w, h, color, alpha = 1, o = {}) { this.quad(WHITE, 0, 0, 1, 1, x, y, w, h, { ...o, color, alpha }); }
 }
 function writeQuad(q, tex, sx, sy, sw, sh, dx, dy, dw, dh, o) {

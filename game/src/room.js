@@ -70,7 +70,7 @@ export class Room {
     if (best) {
       // the kit's boxes clamp the centre of a 30.6 x 17.2 tile screen; convert to this game's view size
       const KX = 15.3 - hw, KY = 8.6 - hh; let [a, b, c2, d] = best.cam;
-      if (a !== null) a -= KX; if (c2 !== null) c2 += KX; if (b !== null) b -= KY; if (d !== null) d += KY;
+      if (a !== null) a -= KX; if (c2 !== null) c2 += KX; if (b !== null) b -= KY + 2.6; if (d !== null) d += KY;
       if (a !== null) lim[0] = Math.max(lim[0], Math.min(a, lim[2])); if (c2 !== null) lim[2] = Math.min(lim[2], Math.max(c2, lim[0]));
       if (b !== null) lim[1] = Math.max(lim[1], Math.min(b, lim[3])); if (d !== null) lim[3] = Math.min(lim[3], Math.max(d, lim[1]));
     }
@@ -94,7 +94,7 @@ export class Room {
       return d; };
     const dist = chamfer((x, y) => !this.rock(x, y));
     const dAt = (x, y) => dist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)];
-    const SHADE = [1, 1, 0.8, 0.62, 0.5, 0.42, 0.36, 0.32];
+    const SHADE = [1, 1, 0.86, 0.74, 0.64, 0.58, 0.54, 0.5];
     const ramp = (T, v) => { const f = Math.min(6.999, Math.max(0, v)), i = Math.floor(f); return T[i] + (T[i + 1] - T[i]) * (f - i); };
     const shade = (x, y) => ramp(SHADE, dAt(x, y));
 
@@ -124,7 +124,8 @@ export class Room {
     function ao4(i, j) { return (ao(i - 1, j - 1) + ao(i, j - 1) + ao(i, j) + ao(i - 1, j)) / 4; }
     drawWang(back, bwAt, [0.3, 0.35, 0.52], (i, j) => { const f = (x, y) => { const a = adist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; return 1 - Math.min(0.45, a * 0.07); }; return [f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j)]; }, true);
     const tiles = L.tiles.makeStatic();
-    drawWang(tiles, (x, y) => this.rock(x, y), [1, 1, 1], (i, j) => [shade(i - 1, j - 1), shade(i, j - 1), shade(i, j), shade(i - 1, j)]);
+    const RG = 1.55;   // rock gain: the tilesets are painted dark, lift them so interiors keep readable texture
+    drawWang(tiles, (x, y) => this.rock(x, y), [RG, RG, RG * 1.04], (i, j) => [shade(i - 1, j - 1), shade(i, j - 1), shade(i, j), shade(i - 1, j)]);
     // deep rock: a large wrapping strata texture fades in over the repeating interior tile, darker with depth
     const art = biome.art, SA = [0, 0, 0.55, 1, 1, 1, 1, 1], SB = [1, 1, 1, 0.98, 0.92, 0.86, 0.8, 0.76];
     const sa = (x, y) => ramp(SA, dAt(x, y)), sb = (x, y) => ramp(SB, dAt(x, y));
@@ -132,7 +133,7 @@ export class Room {
     for (let y = -MG; y < H + MG; y++) for (let x = 0; x < W; x++) {
       if (dAt(x, y) < 0.5) continue; const a = [s4(sa, x, y), s4(sa, x + 1, y), s4(sa, x + 1, y + 1), s4(sa, x, y + 1)]; if (a[0] + a[1] + a[2] + a[3] <= 0) continue;
       const u = (x * TILE) % 128, v = (((H - 1 - y) * TILE) % 128 + 128) % 128;
-      tiles.quad(art.strata, u, v, TILE, TILE, x * TILE, y * TILE, TILE, TILE, { valpha: a, vcol: [s4(sb, x, y), s4(sb, x + 1, y), s4(sb, x + 1, y + 1), s4(sb, x, y + 1)], flash: -3 });
+      tiles.quad(art.strata, u, v, TILE, TILE, x * TILE, y * TILE, TILE, TILE, { valpha: a, color: [1.3, 1.3, 1.36], vcol: [s4(sb, x, y), s4(sb, x + 1, y), s4(sb, x + 1, y + 1), s4(sb, x, y + 1)], flash: -3 });
     }
     // rim light on walls and undersides so the collidable silhouette always separates from the backdrop
     const rim = art.rim;
@@ -154,6 +155,9 @@ export class Room {
       if (dn && rt && this.cell(x - 1, y) === AIR) tiles.quad(D, Math.floor(R() * 8) * 16, 64, 16, 16, x * TILE, y * TILE, 16, 16, { flipX: true });
       if (up && lf && this.cell(x + 1, y) === AIR && R() < 0.8) tiles.quad(D, Math.floor(R() * 8) * 16, 64, 16, 16, x * TILE, y * TILE, 16, 16, { flipY: true, color: [0.7, 0.7, 0.76] });
       if (up && rt && this.cell(x - 1, y) === AIR && R() < 0.8) tiles.quad(D, Math.floor(R() * 8) * 16, 64, 16, 16, x * TILE, y * TILE, 16, 16, { flipX: true, flipY: true, color: [0.7, 0.7, 0.76] });
+      if (dn && R() < 0.2 && this.cell(x, y + 1) === AIR) tiles.quad(D, Math.floor(R() * 8) * 16, 80, 16, 12, x * TILE + Math.round((R() - 0.5) * 8), y * TILE - 3, 16, 12, { flipX: R() < 0.5 });
+      if (dn && !this.rock(x + 1, y - 1) && this.cell(x + 1, y) === AIR && R() < 0.7) tiles.quad(D, Math.floor(R() * 8) * 16, 80, 16, 12, x * TILE + 6, y * TILE - 6, 16, 12, {});
+      if (dn && !this.rock(x - 1, y - 1) && this.cell(x - 1, y) === AIR && R() < 0.7) tiles.quad(D, Math.floor(R() * 8) * 16, 80, 16, 12, x * TILE - 6, y * TILE - 6, 16, 12, { flipX: true });
       // tiny emissive growths on rock faces
       if (art.glowDots && (up || lf || rt) && R() < 0.035) this.glowDots.push({ x: x + (lf ? 0.12 : rt ? 0.88 : R()), y: y + (up ? 0.85 : R()), p: R() * 6.28, c: R() < 0.7 ? 1 : 0 });
     }
@@ -209,7 +213,7 @@ export class Room {
     if (far) {
       const st = L.bg0.makeStatic(), iw = far.image.width, ih = far.image.height; const p = 0.12;
       L.bg0.parallaxY = Math.min(p, (ih - VIEW_H - 4) / Math.max(1, roomPxH - VIEW_H)); L.bg0.parallax = p;
-      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8; for (let x = -4; x < span; x += iw) st.quad(far, 0, 0, iw, ih, x, -2, iw, ih, {}); st.finish();
+      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8; let k = 0; for (let x = -4; x < span; x += iw) st.quad(far, 0, 0, iw, ih, x, -2, iw, ih, { flipX: (k++ & 1) === 1 }); st.finish();
     }
     // mid and near strips: one row per screen-height of travel, so two copies are never stacked in view.
     // The mid row is a flat fog-coloured silhouette, the near row keeps its texture but sits in shadow.
@@ -220,17 +224,13 @@ export class Room {
       for (let ry = 0; ry < rows; ry++) { const y = yoff + ry * gap; const sh = (ry * 197 + (hashStr(this.id) % 211)) % iw; for (let x = -sh - 8; x < span; x += iw) st.quad(t, 0, 0, iw, ih, x, y, iw, ih, o); }
       st.finish();
     };
-    const fg0 = tint.fog; const sil = [fg0[0] * 0.5 + 0.02, fg0[1] * 0.5 + 0.02, fg0[2] * 0.5 + 0.03];
+    const fg0 = tint.fog; const sil = [fg0[0] * 0.66 + 0.02, fg0[1] * 0.66 + 0.02, fg0[2] * 0.66 + 0.03];
     strip('bg1', biome.layers.bg_mid, 0.3, 14, { color: sil, flash: -5 });
     strip('bg2', biome.layers.bg_near, 0.55, -34, { color: [0.3, 0.32, 0.42], flash: -4 });
     // foreground: the bottom strip, plus sparse flat silhouettes of large props that slide past in front of the play plane
-    const fgT = biome.layers.fg || biome.layers.bg_near; const FP = 1.35, fgCol = [fg0[0] * 0.1, fg0[1] * 0.1, fg0[2] * 0.12 + 0.01];
+    const fgT = biome.layers.fg || biome.layers.bg_near; const FP = 1.35, fgCol = [fg0[0] * 0.22 + 0.01, fg0[1] * 0.22 + 0.01, fg0[2] * 0.26 + 0.02];
     { const st = L.fg.makeStatic(); L.fg.parallax = FP; L.fg.parallaxY = FP;
       if (fgT) { const iw = fgT.image.width, ih = fgT.image.height; const span = (roomPxW - VIEW_W) * FP + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: fgCol }); }
-      const lp = (w, half) => half + (w - half) * FP; let lastF = -99;
-      for (const [x, y] of floors) { if (x - lastF < 26 || R() > 0.06 || !big.length || gateNear(x, y) || objNear(x, y)) continue; let room = 0; while (room < 9 && this.cell(x, y + room) === AIR) room++; if (room < 7) continue; lastF = x; const p = big[Math.floor(R() * big.length)]; st.quad(p.tex, 0, 0, p.w, p.h, Math.round(lp(x * TILE, VIEW_W / 2) - p.w / 2), Math.round(lp((y - 1.2) * TILE, VIEW_H / 2)), p.w, p.h, { flash: -1, color: fgCol, flipX: R() < 0.5 }); }
-      let lastFc = -99;
-      for (const [x, y] of ceils) { if (x - lastFc < 30 || R() > 0.05 || !ce.length) continue; let room = 0; while (room < 9 && this.cell(x, y - room) === AIR) room++; if (room < 8) continue; lastFc = x; const p = ce[Math.floor(R() * ce.length)]; st.quad(p.tex, 0, 0, p.w, p.h, Math.round(lp(x * TILE, VIEW_W / 2) - p.w / 2), Math.round(lp((y + 2.2) * TILE, VIEW_H / 2) - p.h), p.w, p.h, { flash: -1, color: fgCol, flipX: R() < 0.5 }); }
       st.finish(); }
 
     // ambient motes

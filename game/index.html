@@ -12,7 +12,7 @@
   #game { display: block; image-rendering: pixelated; opacity: 0; transition: opacity .6s; }
   body.ready #game { opacity: 1; }
   /* every size below is a whole number of game pixels (--s = screen px per game px); the font is a 12 px pixel face */
-  #ui { position: absolute; inset: 0; pointer-events: none; --s: 5; --u: calc(1px * var(--s)); font-family: 'ReachSerif', Georgia, serif; font-size: calc(12 * var(--u)); line-height: calc(14 * var(--u)); overflow: hidden; letter-spacing: calc(1 * var(--u)); text-shadow: 0 var(--u) 0 #05050a, var(--u) 0 0 #05050a, calc(-1 * var(--u)) 0 0 #05050a, 0 calc(-1 * var(--u)) 0 #05050a; -webkit-font-smoothing: none; font-smooth: never; text-rendering: geometricPrecision; }
+  #ui { position: absolute; inset: 0; pointer-events: none; --s: 5; --u: calc(1px * var(--s)); font-family: 'ReachSerif', Georgia, serif; font-size: calc(12 * var(--u)); line-height: calc(14 * var(--u)); overflow: hidden; letter-spacing: calc(1 * var(--u)); text-shadow: 0 var(--u) 0 #05050a, var(--u) 0 0 #05050a, calc(-1 * var(--u)) 0 0 #05050a, 0 calc(-1 * var(--u)) 0 #05050a; -webkit-font-smoothing: none; font-smooth: never; text-rendering: geometricPrecision; font-kerning: none; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'kern' 0, 'calt' 0; }
   #ui > div { position: absolute; opacity: 0; }
   #title { left: 0; right: 0; top: calc(52 * var(--u)); text-align: center; }
   #title.show { animation: card 4.2s steps(14) both; }
@@ -44,14 +44,14 @@
   #dialog .opts .sel { color: #fff; } #dialog .opts .sel::before { content: '- '; color: #e9dcae; } #dialog .opts .dis { color: #6b6659; }
   #map { inset: 0; background: rgba(4,4,9,.92); }
   #map.show { opacity: 1; } #map canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-  #map .legend { position: absolute; left: 0; right: 0; bottom: calc(4 * var(--u)); display: flex; gap: calc(10 * var(--u)); justify-content: center; color: #c9c3b0; flex-wrap: wrap; }
+  #map .legend { position: absolute; left: 0; right: 0; bottom: calc(3 * var(--u)); display: flex; gap: calc(12 * var(--u)); justify-content: center; color: #c9c3b0; white-space: nowrap; }
   #toast { left: 0; right: 0; bottom: calc(44 * var(--u)); text-align: center; color: #e9e2cc; }
   #toast.show { animation: card 3s steps(10) both; }
   #pause { inset: 0; background: rgba(4,4,9,.86); display: grid; place-content: center; text-align: center; }
   #pause.show { opacity: 1; } #pause h1 { font-weight: 400; font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(4 * var(--u)); text-transform: uppercase; margin: 0 0 calc(8 * var(--u)); }
   #pause .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(20 * var(--u)); text-align: left; }
   #pause .keys div { display: flex; justify-content: space-between; gap: calc(10 * var(--u)); } #pause .keys b { color: #e9dcae; font-weight: 400; }
-  #start { inset: 0; display: grid; place-content: center; text-align: center; background: radial-gradient(ellipse at center, rgba(4,4,10,.2), rgba(4,4,10,.9)); transition: opacity .8s; }
+  #start { inset: 0; display: grid; place-content: center; text-align: center; background: radial-gradient(ellipse at center, rgba(4,4,10,.05) 20%, rgba(4,4,10,.78)); transition: opacity .8s; }
   #start.show { opacity: 1; }
   #start .logo { font-size: calc(24 * var(--u)); line-height: calc(30 * var(--u)); letter-spacing: calc(5 * var(--u)); text-indent: calc(5 * var(--u)); color: #fff3e0; text-shadow: 0 var(--u) 0 #b48ad0, 0 calc(2 * var(--u)) 0 #2a1c3c, 0 0 calc(10 * var(--u)) rgba(255,220,250,.45); }
   #start .tag { letter-spacing: calc(2 * var(--u)); color: #cfc9b8; margin-top: calc(4 * var(--u)); }

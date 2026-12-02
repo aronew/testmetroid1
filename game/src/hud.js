@@ -87,22 +87,24 @@ export class Hud {
   _num(L, x, y, n, col) { const s = String(Math.max(0, n | 0)); for (let i = 0; i < s.length; i++) { const d = DIGITS[+s[i]]; for (let p = 0; p < 15; p++) if (d[p] === '1') { L.rect(x + i * 5 + (p % 3) + 1, y + 5 - Math.floor(p / 3) - 1, 1, 1, [0, 0, 0], 0.6); L.rect(x + i * 5 + (p % 3), y + 5 - Math.floor(p / 3), 1, 1, col); } } }
 
   // ------------------------------------------------------------ map
-  toggleMap(on) { this.mapOpen = on ?? !this.mapOpen; this.q('#map').classList.toggle('show', this.mapOpen); if (this.mapOpen) this.drawMap(); }
+  toggleMap(on) { this.mapOpen = on ?? !this.mapOpen; this.mapPan = { x: 0, y: 0 }; this.q('#map').classList.toggle('show', this.mapOpen); if (this.mapOpen) this.drawMap(); }
   drawMap() {
     const g = this.g, W = g.assets.world, cv = this.q('#map canvas'), c = cv.getContext('2d'), s = g.save; c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
     const rooms = W.rooms.filter(r => r.rect); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const r of rooms) { x0 = Math.min(x0, r.rect.x); y0 = Math.min(y0, r.rect.y); x1 = Math.max(x1, r.rect.x + r.rect.w); y1 = Math.max(y1, r.rect.y + r.rect.h); }
-    const sc = Math.max(2, Math.floor(Math.min((cv.width - 16) / (x1 - x0), (cv.height - 52) / (y1 - y0)))), ox = Math.round((cv.width - (x1 - x0) * sc) / 2), oy = 22 + Math.round((cv.height - 52 - (y1 - y0) * sc) / 2);
-    const all = g.debugAll; let seen = 0; const blink = Math.floor(performance.now() / 250) % 2;
+    // fixed zoom, centred on the current room, pannable with the direction keys
+    const sc = 6, cur = W.rooms.find(r => r.id === g.room.id), cr = (cur && cur.rect) || this._lastRect || rooms[0].rect; this._lastRect = cr; this.mapPan = this.mapPan || { x: 0, y: 0 };
+    const ox = Math.round(cv.width / 2 - (cr.x + cr.w / 2 - x0) * sc - this.mapPan.x), oy = Math.round((cv.height - 18) / 2 - (cr.y + cr.h / 2 - y0) * sc - this.mapPan.y);
+    const all = g.debugAll; let seen = Object.keys(s.visited).length; const blink = Math.floor(performance.now() / 250) % 2;
     for (const r of rooms) {
-      const v = s.visited[r.id] || all; if (v) seen++; const adj = !v && r.gates.some(gt => s.visited[gt.to]); if (!v && !adj) continue;
+      const v = s.visited[r.id] || all; const adj = !v && r.gates.some(gt => s.visited[gt.to]); if (!v && !adj) continue;
       const x = ox + (r.rect.x - x0) * sc, y = oy + (r.rect.y - y0) * sc, w = r.rect.w * sc - 1, h = r.rect.h * sc - 1;
       c.globalAlpha = v ? 1 : 0.3; c.fillStyle = ZONE_COL[r.zone] || '#aaa'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(8,8,16,0.6)'; if (w > 2 && h > 2) c.fillRect(x + 1, y + 1, w - 2, h - 2);
       if (v) { const cx = x + (w >> 1), cy = y + (h >> 1); const mark = r.bench ? '#ffe7a1' : r.boss ? (s.flags['boss:' + r.id] ? '#6b6659' : '#ff6a5a') : r.grant && !s.flags['grant:' + r.id] ? '#ffffff' : r.token && !s.flags['tok:' + r.id] ? '#c9f1ff' : null; if (mark) { c.fillStyle = mark; c.fillRect(cx, cy, 1, 1); if (r.boss || r.grant) { c.fillRect(cx - 1, cy, 3, 1); c.fillRect(cx, cy - 1, 1, 3); } } }
       if (r.id === g.room.id && blink) { c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1); }
     }
     c.globalAlpha = 1; const z = W.zones.find(z => z.id === g.room.zone); const ab = Object.keys(s.abilities).filter(a => s.abilities[a]); const tk = Object.keys(s.tokens).length;
-    this.q('#map .legend').innerHTML = `<span style="color:#fff3c4">${z ? z.name : ''}</span><span>${seen}/${rooms.length} rooms</span><span>Needle ${s.needle + 1}</span><span>Shards ${s.shards}</span><span>Sigils ${tk}/5</span>`;
+    this.q('#map .legend').innerHTML = `<span style="color:#fff3c4">${z ? z.name : ''}</span><span>${Math.min(seen, W.rooms.length)}/${W.rooms.length} rooms</span><span>Needle ${s.needle + 1}</span><span>Sigils ${tk}/5</span>`;
   }
   pause(on) { this.q('#pause').classList.toggle('show', on); if (on) this.q('#pause .keys').innerHTML = [['Move', 'Arrows / WASD'], ['Jump', 'Z / Space'], ['Attack (hold: heavy)', 'X / J'], ['Dash', 'C / Shift'], ['Bow', 'F'], ['Spell', 'V'], ['Grapple', 'E'], ['Heal (hold)', 'Q'], ['Interact', 'Up'], ['Map', 'Tab / M'], ['Mute', 'N']].map(k => `<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join(''); }
   start(on) { this.q('#start').classList.toggle('show', on); }

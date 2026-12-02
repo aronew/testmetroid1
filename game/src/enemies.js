@@ -46,6 +46,7 @@ export class Enemy {
     if (this.stun > 0) { this.stun -= dt; this.vx = this.kbx; }
     else this.think(dt);
     this.kbx *= Math.pow(0.0008, dt);
+    if (!this.boss) for (const o of g.enemies) { if (o === this || o.dead || o.boss || o.fly !== this.fly) continue; const dx = this.x - o.x, min = (this.w + o.w) * 0.5; if (Math.abs(dx) < min && Math.abs(this.y - o.y) < 1.2) this.kbx += (dx >= 0 ? 1 : -1) * (min - Math.abs(dx)) * 14 * dt * 8; }
     if (this.fly) {
       const hx = bodyMoveX(this, (this.vx + this.kbx) * dt, r), hy = bodyMoveY(this, this.vy * dt, r); if (hx) this.vx *= -0.5; if (hy) this.vy *= -0.5;
     } else {
@@ -167,7 +168,8 @@ export class Enemy {
     const tele = this.tele > 0 ? 0.35 + 0.35 * Math.sin(this.tele * 40) : 0;
     const col = this.art.fallback ? this.tint || [1.0, 1.1, 1.4] : (this.tintC || [1.25, 1.25, 1.3]);
     const sc = this.scale || 1; const sq = this.squash;
-    L.ent.outlined(this.art.tex, f, x, y - (this.fly ? 0 : 0.02), { ox: m.feet[0], oy: m.feet[1], flipX: flip, alpha: alphaV, flash: Math.max(flash, tele * 0.6), color: col, scale: sc, scaleX: 1 + sq, scaleY: 1 - sq }, [0.16, 0.03, 0.06], 0.9);
+    L.ent.outlined(this.art.tex, f, x, y - (this.fly ? 0 : 0.02), { ox: m.feet[0], oy: m.feet[1], flipX: flip, alpha: alphaV, flash: Math.max(flash, tele * 0.6), color: col, scale: sc, scaleX: 1 + sq, scaleY: 1 - sq }, [0.14, 0.02, 0.05], 0.9, this.dead ? null : g.room.tint.accent);
+    if (this.boss && !this.dead) { g.gfx.light(x, y + this.h * 0.55, 8, g.room.tint.accent, 0.55, false); L.back.quad(g.assets.glow, 0, 0, 64, 64, x * TILE - 56, (y + this.h * 0.5) * TILE - 56, 112, 112, { color: g.room.tint.accent, alpha: 0.16 }); } else if (!this.dead) g.gfx.light(x, y + this.h * 0.5, 2.2, [1, 1, 1], 0.35, false);
     if (tele > 0) g.gfx.light(x, y + this.h / 2, 3, [1, 0.5, 0.35], tele, false);
   }
 }

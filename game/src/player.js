@@ -295,11 +295,12 @@ export class Player {
     const sx = 1 + this.squash * 0.6, sy = 1 - this.squash * 0.6;
     for (const t of this.trail) { const ta = A.anim(t.anim), tf = A.seekerFrame(t.anim, t.frame), k = 1 - t.t / 0.22; L.glow.sprite(tex, tf, t.x, t.y, { ox: ta.feet[0], oy: ta.feet[1], flipX: t.face < 0, color: [0.55, 0.75, 1.0], alpha: 0.35 * k, flash: -1 }); }
     let rot = 0, o = { ox: a.feet[0], oy: a.feet[1], flipX: this.face < 0, scaleX: sx, scaleY: sy, alpha: blink ? 0.45 : 1, flash: this.flashT > 0 ? 0.9 : 0 };
-    L.ent.outlined(tex, f, x, y, o, [0.03, 0.03, 0.09], 0.9);
-    // slash / magic effect layers drawn as light
+    // slash / magic effect layers first, so the body always reads on top of its own effects
     const fxName = this.anim + '_FX', fa = A.anim(fxName);
     if (fa && this.anim !== 'WallSlide') { const ff = A.seekerFrame(fxName, this.frame); L.glow.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0, alpha: 0.3 }); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }
     else if (fa) { const ff = A.seekerFrame(fxName, this.frame); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }
+    L.ent.outlined(tex, f, x, y, o, [0.03, 0.03, 0.09], 0.9);
+    gfx.light(x, y + 0.8, 2.4, [1, 1, 1], 0.75, false);
     if (this.charging && this.frame >= 4) { const seq = this.chargeT > 0.62 ? [0, 2] : [3, 1, 3, 1, 0, 1]; const gi = seq[Math.floor(this.chargeT * (this.chargeT > 0.62 ? 24 : 12)) % seq.length]; const gm = A.anim('HeavyAttack_BladeGlow'), gf = A.seekerFrame('HeavyAttack_BladeGlow', gi); L.glow.sprite(tex, gf, x, y, { ox: gm.feet[0], oy: gm.feet[1], flipX: this.face < 0 }); gfx.light(x - this.face * 0.6, y + 1, 3.5, [1, 0.9, 0.7], 0.5 + (this.chargeT > 0.62 ? 0.5 : 0), false); }
     for (const e of this.fx) { const m = A.anim(e.name), i = Math.min(m.frames.length - 1, Math.floor(e.t / 0.05)); const ef = A.seekerFrame(e.name, i); const ex = e.follow ? x : e.x, ey = e.follow ? y + (e.follow === true ? 0 : e.follow) : e.y; L.glow.sprite(tex, ef, ex, ey, { ox: m.feet[0], oy: m.feet[1], flipX: e.flip, alpha: 0.4 }); L.ent.sprite(tex, ef, ex, ey, { ox: m.feet[0], oy: m.feet[1], flipX: e.flip }); }
     if (this.healT > 0) { const m = A.anim('VFX_Charge_Loop'), i = Math.floor(this.healT / 0.05) % m.frames.length; L.glow.sprite(tex, A.seekerFrame('VFX_Charge_Loop', i), x, y + 0.8, { ox: m.feet[0], oy: m.feet[1] }); gfx.light(x, y + 0.8, 4, [1, 0.95, 0.8], 0.6 + this.healT, false); }

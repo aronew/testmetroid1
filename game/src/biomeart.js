@@ -66,7 +66,7 @@ export function makeBiomeArt(gfx, biome, seed = 1) {
   const kind = st.dress;
   const blade = { grass: [mix(top.light, [90, 190, 80], 0.45), mix(top.mid, [40, 110, 50], 0.5)], dry: [mul(top.light, 0.92), mul(top.mid, 0.8)], crystal: [mix(top.light, [255, 200, 255], 0.5), mix(top.mid, [190, 120, 220], 0.5)], soot: [mul(top.mid, 0.75), mul(top.dark, 1.2)], snow: [[236, 244, 255], [170, 196, 226]] }[kind];
   const body = css(mul(inner.all, 0.92)), bodyD = css(mul(inner.dark, 0.8)), bodyL = css(mix(inner.all, top.light, 0.45)), capL = css(top.light), capM = css(top.mid);
-  const dress = mk(128, 80, px => {
+  const dress = mk(128, 92, px => {
     for (let v = 0; v < 8; v++) {       // tufts, rows 0..7
       const n = kind === 'snow' ? 0 : 2 + Math.floor(R() * 4);
       if (kind === 'snow') { let h = 1 + Math.floor(R() * 2); for (let x = 0; x < 16; x++) { if (R() < 0.3) h = Math.max(1, Math.min(3, h + (R() < 0.5 ? 1 : -1))); for (let y = 0; y < h; y++) px(v * 16 + x, 7 - y, css(y === h - 1 ? blade[0] : blade[1])); } continue; }
@@ -90,6 +90,10 @@ export function makeBiomeArt(gfx, biome, seed = 1) {
     for (let v = 0; v < 8; v++) {       // concave corner fills, rows 64..79: a fillet in the bottom-left corner of the cell
       const Rr = 7 + Math.floor(R() * 6);
       for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const yb = 15 - y; if (x >= Rr || yb >= Rr) continue; const d = Math.hypot(x - Rr, yb - Rr) + (hashN(v * 977 + x * 31 + y * 7) - 0.5) * 1.2; if (d > Rr) px(v * 16 + x, 64 + y, d < Rr + 1.3 ? capL : d < Rr + 2.4 ? capM : body); }
+    }
+    for (let v = 0; v < 8; v++) {       // rock lumps, rows 80..91: rounded boulders with a lit top, used on ledges and over convex corners
+      const w = 5 + Math.floor(R() * 4), h = 3 + Math.floor(R() * 3), cx = 8, cy = 86;
+      for (let y = -h; y <= h; y++) for (let x = -w; x <= w; x++) { const d = (x * x) / (w * w) + (y * y) / (h * h) + (hashN(v * 613 + x * 29 + y * 11) - 0.5) * 0.18; if (d > 1) continue; const edge = d > 0.72; px(v * 16 + cx + x, cy + y, edge ? (y < 0 ? capM : bodyD) : y < -h * 0.3 ? (x < 0 ? capL : capM) : y > h * 0.4 ? bodyD : body); }
     }
   });
   return { strata, dress, rim: mix(top.light, [255, 255, 255], 0.2).map(v => v / 255), kind, glowDots: kind === 'crystal' || biome.requested === 'cavern' || biome.requested === 'marsh' || biome.requested === 'thicket' };
