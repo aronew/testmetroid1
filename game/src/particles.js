@@ -17,7 +17,9 @@ export class Particles {
   update(dt) {
     const r = this.g.room;
     for (const p of this.p) {
-      p.t += dt; p.vy -= p.grav * dt; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.t += dt; p.vy -= p.grav * dt; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy *= d; p.x += (p.vx + (p.sway ? Math.sin(p.t * 2.3 + p.life * 9) * p.sway : 0)) * dt; p.y += p.vy * dt;
+      if (p.soft) { if (r && r.solid(Math.floor(p.x), Math.floor(p.y))) p.t = p.life; continue; }
+      if (p.splash && r && r.solid(Math.floor(p.x), Math.floor(p.y))) { p.t = p.life; for (let i = 0; i < 3; i++) this.add({ x: p.x, y: Math.floor(p.y) + 1.05, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 2, c: p.c, t: 0, life: 0.25, glow: true, grav: 20, size: 1, drag: 0 }); continue; }
       if (p.grav > 5 && r && r.solid(Math.floor(p.x), Math.floor(p.y))) { p.y = Math.floor(p.y) + 1.02; p.vy = -p.vy * 0.35; p.vx *= 0.6; }
     }
     this.p = this.p.filter(p => p.t < p.life);
@@ -25,9 +27,11 @@ export class Particles {
   draw() {
     const L = this.g.gfx.layers, tex = this.g.assets.px;
     for (const p of this.p) {
-      const k = 1 - p.t / p.life, a = (p.fade || 1) * Math.min(1, k * 2.5); const s = p.size;
+      const k = 1 - p.t / p.life; let a = (p.fade || 1) * Math.min(1, k * 2.5) * Math.min(1, p.t * 4 + (p.soft ? 0 : 1)); if (p.pulse) a *= 0.55 + 0.45 * Math.sin(p.t * 6 + p.life * 20); const s = p.size;
       const x = Math.round(p.x * TILE - s / 2), y = Math.round(p.y * TILE - s / 2);
       if (p.streak) { const len = Math.min(7, Math.hypot(p.vx, p.vy) * 0.35) + 1, ang = Math.atan2(p.vy, p.vx); const o = { color: p.c, alpha: a, rot: ang }; L.glow.quad(tex, 0, 0, 1, 1, x - len / 2, y, len, 1, o); L.ent.quad(tex, 0, 0, 1, 1, x - len / 2, y, len, 1, o); continue; }
+      if (p.tall) { L.glow.quad(tex, 0, 0, 1, 1, x, y, 1, p.tall, { color: p.c, alpha: a }); L.ent.quad(tex, 0, 0, 1, 1, x, y, 1, p.tall, { color: p.c, alpha: a }); continue; }
+      if (p.cross && a > 0.6) { L.glow.quad(tex, 0, 0, 1, 1, x - 1, y, 3, 1, { color: p.c, alpha: a * 0.7 }); L.glow.quad(tex, 0, 0, 1, 1, x, y - 1, 1, 3, { color: p.c, alpha: a * 0.7 }); }
       (p.glow ? L.glow : L.ent).quad(tex, 0, 0, 1, 1, x, y, s, s, { color: p.c, alpha: a });
       if (p.glow) L.ent.quad(tex, 0, 0, 1, 1, x, y, s, s, { color: p.c, alpha: a });
     }

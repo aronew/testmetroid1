@@ -23,7 +23,7 @@ class Game {
     this.enemies = []; this.objs = []; this.hooks = []; this.shots = []; this.projs = []; this.loot = []; this.shocks = []; this.rains = []; this.popups = [];
     this.cam = { x: 0, y: 0, sx: 0, sy: 0 }; this.stopT = 0; this.shakeT = 0; this.shakeA = 0; this.flashT = 0; this.flashD = 1; this.fade = 0; this.fadeTo = 1; this.hurtV = 0; this.cutscene = false; this.transition = null;
     this.fx = { hitstop: t => { this.stopT = Math.max(this.stopT, t); }, shake: (t, a) => { if (a >= this.shakeA || this.shakeT <= 0) { this.shakeT = t; this.shakeD = t; this.shakeA = a; } }, flash: (t, c) => { this.flashT = t; this.flashD = t; this.gfx.fx.flashCol = c || [1, 1, 1]; }, hurtFlash: () => { this.hurtV = 1; this.aberr = 0.012; } };
-    this.aberr = 0; this.debugAll = Q.has('all'); this.debugDraw = Q.has('debug');
+    this.timers = []; this.aberr = 0; this.debugAll = Q.has('all'); this.debugDraw = Q.has('debug'); this.noTitle = Q.has('notitle');
   }
   async boot() {
     this.save = this.loadSave(); await this.assets.init(); this.proc = makeProcArt(this.gfx); this.hud = new Hud(this); this.hud.layout(); addEventListener('resize', () => this.hud.layout());
@@ -37,6 +37,8 @@ class Game {
     addEventListener('keydown', e => { this.audio.unlock(); if (e.code === 'KeyN') this.audio.muted = !this.audio.muted; }, { passive: true });
     this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); window.game = this; document.body.classList.add('ready');
   }
+  after(t, fn) { this.timers.push({ t, fn }); }
+  wait(t) { return new Promise(r => this.after(t, r)); }
   loadSave() { if (Q.has('new') || Q.has('room')) return newSave(); try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.abilities) return { ...newSave(), ...s }; } catch (e) { } return newSave(); }
   persist() { if (Q.has('room')) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) { } }
   has(a) { return !!this.save.abilities[a]; }
@@ -47,7 +49,7 @@ class Game {
   async loadRoom(id, entry, opts = {}) {
     const data = await (await fetch(`data/rooms/${id}.json`)).json(); const prev = this.room;
     this.parts.clear(); this.enemies = []; this.objs = []; this.hooks = []; this.shots = []; this.projs = []; this.loot = []; this.shocks = []; this.rains = []; this.arena = null; this.bossRef = null; this.hud.boss(null);
-    const room = new Room(data, this); this.room = room; await room.build();
+    const room = new Room(data, this); await room.build(); this.room = room; this.timers = this.timers.filter(t => t.keep);
     const p = this.player; p.atk = null; p.grap = null; p.dashT = 0; p.trail = []; p.fx = [];
     if (entry && typeof entry === 'object') { p.place(entry.x, entry.y); }
     else if (!entry && data.objects.some(o => o.k === 'bench')) { const b = data.objects.find(o => o.k === 'bench'); p.place(b.x - 1.5, b.y); }
@@ -63,9 +65,9 @@ class Game {
     this.save.visited[id] = 1; this.save.room = id;
     await this.spawnObjects(); this.snapCam();
     // environment from the kit's biome look
-    const look = data.look, amb = hexRgb(look.ambient || '#888888'), k = (look.intensity || 0.8) * (room.dark ? 0.34 : 0.92), tint = room.tint, e = this.gfx.env;
+    const look = data.look, amb = hexRgb(look.ambient || '#888888'), k = (look.intensity || 0.8) * (room.dark ? 0.42 : 1.08), tint = room.tint, e = this.gfx.env;
     e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08]; e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.7 : 1); e.bgTint = room.dark ? [0.38, 0.4, 0.5] : [0.78, 0.8, 0.9];
-    e.sat = Math.min(1.15, (look.saturation || 0.8) + 0.28); e.grade = look.gradeCurve || null; e.fgTint = [0.5, 0.5, 0.6]; e.vignette = room.dark ? 0.62 : 0.42; e.bloom = 0.95;
+    e.sat = Math.min(1.15, (look.saturation || 0.8) + 0.28); e.grade = look.gradeCurve || null; e.fgTint = [0.5, 0.5, 0.6]; e.vignette = room.dark ? 0.5 : 0.26; e.bloom = 0.8;
     this.audio.setBiome(data.biome, room.dark);
     const z = this.zoneOf(room.zone); if (z && (!prev || prev.zone !== room.zone)) { this.hud.areaTitle(z.name, this.save.zoneSeen[z.id] ? '' : 'new region'); this.save.zoneSeen[z.id] = 1; }
     this.fade = 0; this.fadeTo = 1; this.persist();
@@ -90,10 +92,10 @@ class Game {
     if (z && z.boss && z.boss.room === room.id) { const g = z.grants.find(g => g.via === 'boss'); if (g && !this.save.abilities[g.ability]) { this.bossGrant = g; if (f['boss:' + room.id]) this.objs.push({ k: 'grant', x: room.w / 2, y: this._floorAt(room.w / 2), r: 1.0, ability: g.ability, via: 'pickup', name: g.name }); } }
   }
   _floorAt(x) { const r = this.room; for (let y = r.h - 2; y > 0; y--) if (!r.solid(Math.floor(x), y) && r.solid(Math.floor(x), y - 1)) { let ok = true; for (let k = 0; k < 3; k++) if (r.solid(Math.floor(x), y + k)) ok = false; if (ok) return y; } return 4; }
-  snapCam() { const p = this.player, lim = this.room.cameraClamp(p.x, p.y + 1); this.cam.x = Math.max(lim[0], Math.min(lim[2], p.x)); this.cam.y = Math.max(lim[1], Math.min(lim[3], p.y + 2)); this.camLim = lim; }
+  snapCam() { const p = this.player, lim = this.room.cameraClamp(p.x, p.y + 1); this.cam.x = Math.max(lim[0], Math.min(lim[2], p.x)); this.cam.y = Math.max(lim[1], Math.min(lim[3], p.y + 2.6)); this.camLim = lim; }
   async changeRoom(gate, vel) {
     if (this.transition) return; this.transition = true; this.fadeTo = 0; this.audio.play('door'); const p = this.player; p.control = false;
-    await new Promise(r => setTimeout(r, 170)); await this.loadRoom(gate.to, gate.entry, { vel }); p.control = true; this.transition = false;
+    await this.wait(0.17); await this.loadRoom(gate.to, gate.entry, { vel }); p.control = true; this.transition = false;
   }
 
   // deterministic stepping for automated playtests: script = [[frames, 'right+jump'], ...]
@@ -116,10 +118,11 @@ class Game {
   }
   step(dt) {
     const p = this.player, room = this.room, I = this.input;
+    if (this.timers.length) { const due = []; for (const t of this.timers) { t.t -= dt; if (t.t <= 0) due.push(t); } if (due.length) { this.timers = this.timers.filter(t => t.t > 0); for (const t of due) t.fn(); } }
     if (this.autoWalk) { this.autoWalk.t -= dt; I.virtual[this.autoWalk.dir > 0 ? 'right' : 'left'] = true; if (this.autoWalk.t <= 0) { I.virtual = {}; this.autoWalk = null; } }
     p.update(dt);
     for (const e of this.enemies) e.update(dt); this.enemies = this.enemies.filter(e => !e.remove);
-    this.updateShots(dt); this.updateLoot(dt); this.updateObjects(dt); this.updateArena(dt); this.parts.update(dt);
+    this.updateAmbient(dt); this.updateShots(dt); this.updateLoot(dt); this.updateObjects(dt); this.updateArena(dt); this.parts.update(dt);
     for (const g of room.groups.values()) if (g.open) g.t += dt;
     // seals dissolve when the player holds everything their gate asks for
     for (const g of room.groups.values()) if (g.kind === 'seal' && !g.open && this.hasAll(g.need) && Math.hypot(p.x - g.cx, p.y - g.cy) < 7) { room.openGroup(g); this.audio.play('seal'); this.fx.shake(0.4, 3); this.fx.flash(0.2, [1, 0.95, 0.8]); for (const [x, y] of g.cells) this.parts.burst(x + 0.5, y + 0.5, 5, { c: [1, 0.92, 0.7], sp: 5, glow: true, grav: -4, life: 0.9 }); }
@@ -140,14 +143,27 @@ class Game {
     const p = this.player, room = this.room, c = this.cam; if (!room) return;
     const lim = room.cameraClamp(p.x, p.y + 1); if (!this.camLim) this.camLim = lim; for (let i = 0; i < 4; i++) this.camLim[i] += (lim[i] - this.camLim[i]) * Math.min(1, dt * 5);
     this.lookX = (this.lookX || 0) + (p.face * 2.2 - (this.lookX || 0)) * Math.min(1, dt * 2); const lookY = this.input.down.down && p.onGround ? -4 : this.input.down.up && p.onGround && Math.abs(p.vx) < 0.1 ? 3 : 0; this.lookY = (this.lookY || 0) + (lookY - (this.lookY || 0)) * Math.min(1, dt * 2);
-    let tx = p.x + this.lookX, ty = p.y + 1.6 + this.lookY + Math.max(-3, Math.min(0, p.vy * 0.12));
+    let tx = p.x + this.lookX, ty = p.y + 2.6 + this.lookY + Math.max(-3, Math.min(0, p.vy * 0.12));
     if (this.bossRef && this.bossRef.state !== 'sleep' && !this.bossRef.dead) tx = (p.x * 2 + this.bossRef.x) / 3;
     tx = Math.max(this.camLim[0], Math.min(this.camLim[2], tx)); ty = Math.max(this.camLim[1], Math.min(this.camLim[3], ty));
     c.x += (tx - c.x) * Math.min(1, dt * 7); c.y += (ty - c.y) * Math.min(1, dt * (Math.abs(ty - c.y) > 3 ? 9 : 5));
-    const hw = VIEW_W / TILE / 2, hh = VIEW_H / TILE / 2; if (room.w >= hw * 2) c.x = Math.max(hw, Math.min(room.w - hw, c.x)); if (room.h >= hh * 2) c.y = Math.max(hh, Math.min(room.h - hh, c.y));
+    const hw = VIEW_W / TILE / 2, hh = VIEW_H / TILE / 2; if (room.w >= hw * 2) c.x = Math.max(hw, Math.min(room.w - hw, c.x)); if (room.h + 6 >= hh * 2) c.y = Math.max(hh - 3, Math.min(room.h - hh + 3, c.y));
     if (this.shakeT > 0) { const k = this.shakeA * (this.shakeT / (this.shakeD || 1)) / TILE; c.sx = (Math.random() * 2 - 1) * k; c.sy = (Math.random() * 2 - 1) * k; } else c.sx = c.sy = 0;
   }
 
+  // biome weather and drifting life, spawned only around the camera
+  updateAmbient(dt) {
+    const room = this.room, c = this.cam, P = this.parts, life = room.tint.life, acc = room.tint.accent; if (P.p.length > 700) return;
+    const rx = () => c.x + (Math.random() - 0.5) * 28, ry = () => c.y + (Math.random() - 0.5) * 16; const free = (x, y) => !room.solid(Math.floor(x), Math.floor(y));
+    const spawn = (rate, fn) => { let n = rate * dt; while (n > 0) { if (n >= 1 || Math.random() < n) fn(); n -= 1; } };
+    if (life === 'snow') spawn(55, () => { const x = rx(), y = c.y + 8 + Math.random() * 2; if (free(x, y)) P.add({ x, y, vx: -2.5 - Math.random() * 2, vy: -3 - Math.random() * 3, c: [0.92, 0.96, 1], t: 0, life: 4, grav: 0.5, size: Math.random() < 0.25 ? 2 : 1, drag: 0, fade: 0.85, soft: true }); });
+    else if (life === 'embers') spawn(14, () => { const x = rx(), y = c.y - 7 + Math.random() * 6; if (free(x, y)) P.add({ x, y, vx: (Math.random() - 0.5) * 1.5, vy: 1.5 + Math.random() * 2.5, c: [1, 0.55 + Math.random() * 0.3, 0.2], t: 0, life: 2 + Math.random() * 2, grav: -0.6, size: 1, drag: 0.2, glow: true, soft: true, sway: 1 }); });
+    else if (life === 'spores') spawn(9, () => { const x = rx(), y = ry(); if (free(x, y)) P.add({ x, y, vx: (Math.random() - 0.5) * 0.6, vy: 0.2 + Math.random() * 0.5, c: [0.7, 1, 0.45], t: 0, life: 3 + Math.random() * 3, grav: 0, size: 1, drag: 0, glow: true, soft: true, sway: 0.6, pulse: true }); });
+    else if (life === 'leaves') spawn(5, () => { const x = rx(), y = c.y + 6 + Math.random() * 3; if (free(x, y)) P.add({ x, y, vx: -0.8 - Math.random(), vy: -1.2 - Math.random(), c: Math.random() < 0.5 ? [0.45, 0.7, 0.3] : [0.75, 0.7, 0.3], t: 0, life: 6, grav: 0.3, size: 2, drag: 0.1, soft: true, sway: 2.2, fade: 0.9 }); });
+    else if (life === 'sparkle') spawn(10, () => { const x = rx(), y = ry(); if (free(x, y)) P.add({ x, y, vx: 0, vy: 0.3, c: [[1, 0.8, 1], [0.75, 0.95, 1], [1, 0.95, 0.75]][Math.floor(Math.random() * 3)], t: 0, life: 0.7 + Math.random() * 0.8, grav: 0, size: 1, drag: 0, glow: true, soft: true, pulse: true, cross: true }); });
+    else if (life === 'drips') spawn(3.5, () => { const x = Math.floor(rx()) + 0.2 + Math.random() * 0.6; let y = Math.floor(c.y + 8); while (y > c.y - 6 && !(room.solid(Math.floor(x), y + 1) && free(x, y))) y--; if (y > c.y - 6) P.add({ x, y: y + 0.9, vx: 0, vy: 0, c: [0.6, 0.95, 1], t: 0, life: 2.5, grav: 26, size: 1, drag: 0, glow: true, tall: 3, splash: true }); });
+    else if (life === 'candle') spawn(6, () => { const x = rx(), y = ry(); if (free(x, y)) P.add({ x, y, vx: (Math.random() - 0.5) * 0.4, vy: 0.5 + Math.random() * 0.5, c: [1, 0.85, 0.55], t: 0, life: 2.5 + Math.random() * 2, grav: -0.1, size: 1, drag: 0, glow: true, soft: true, pulse: true, sway: 0.4 }); });
+  }
   // ------------------------------------------------------------------ combat plumbing
   playerHit(box, atk, p) {
     const def = atk.def, room = this.room; let any = false;
@@ -225,11 +241,11 @@ class Game {
     const dmg = HAZARD_DAMAGE[(hz && hz.type) || 'SPIKES'] || 1; const was = p.invul; p.invul = 0; p.hurt(dmg, p.x - p.face); if (p.dead) return;
     this.respawning = true; this.fadeTo = 0; p.control = false; p.vx = 0;
     let m = hz && hz.marker ? { x: hz.marker[0] + 0.5, y: hz.marker[1] } : null; if (!m || room.solid(Math.floor(m.x), Math.floor(m.y)) || Math.hypot(m.x - p.safe.x, m.y - p.safe.y) > 14) m = p.safe;
-    setTimeout(() => { p.place(m.x, m.y + 0.01); p.hurtT = 0; p.invul = 1.2; p.control = true; this.snapCam(); this.fadeTo = 1; this.respawning = false; }, 420);
+    this.after(0.42, () => { p.place(m.x, m.y + 0.01); p.hurtT = 0; p.invul = 1.2; p.control = true; this.snapCam(); this.fadeTo = 1; this.respawning = false; });
   }
   onPlayerDeath() {
-    this.fx.flash(0.3, [1, 1, 1]); setTimeout(() => { this.fadeTo = 0; }, 1500);
-    setTimeout(async () => { const s = this.save, p = this.player; s.hp = s.maxHp; s.soul = 0; const lost = Math.floor(s.rosaries * 0.5); s.rosaries -= lost; p.dead = false; p.invul = 1; p.hurtT = 0; p._play('Idle'); const b = s.bench; await this.loadRoom(b ? b.room : this.assets.world.start, b ? { x: b.x, y: b.y } : null); if (lost) this.hud.toast(`You wake at the bench. ${lost} rosaries scattered.`); }, 2300);
+    this.fx.flash(0.3, [1, 1, 1]); this.after(1.5, () => { this.fadeTo = 0; });
+    this.after(2.3, async () => { const s = this.save, p = this.player; s.hp = s.maxHp; s.soul = 0; const lost = Math.floor(s.rosaries * 0.5); s.rosaries -= lost; p.dead = false; p.invul = 1; p.hurtT = 0; p._play('Idle'); const b = s.bench; await this.loadRoom(b ? b.room : this.assets.world.start, b ? { x: b.x, y: b.y } : null); if (lost) this.hud.toast(`You wake at the bench. ${lost} rosaries scattered.`); });
   }
 
   // ------------------------------------------------------------------ arena & boss
@@ -252,7 +268,7 @@ class Game {
   _floorNear(x, y0) { const r = this.room; for (let d = 0; d < 12; d++) for (const y of [Math.floor(y0) - d, Math.floor(y0) + d]) if (y > 0 && y < r.h - 2 && !r.solid(Math.floor(x), y) && r.solid(Math.floor(x), y - 1) && !r.solid(Math.floor(x), y + 1)) return y; return y0; }
   onBossDead(b) {
     const room = this.room; this.save.flags['boss:' + room.id] = 1; this.hud.toast(b.name + ' is defeated');
-    if (this.bossGrant) { const g = this.bossGrant; setTimeout(() => { this.objs.push({ k: 'grant', x: b.x, y: this._floorAt(b.x), r: 1.0, ability: g.ability, via: 'pickup', name: g.name, t0: this.time }); }, 2200); }
+    if (this.bossGrant) { const g = this.bossGrant; this.after(2.2, () => { this.objs.push({ k: 'grant', x: b.x, y: this._floorAt(b.x), r: 1.0, ability: g.ability, via: 'pickup', name: g.name, t0: this.time }); }); }
     this.save.maxHp = Math.min(9, this.save.maxHp + 1); this.save.hp = this.save.maxHp; this.persist();
   }
 
@@ -276,7 +292,7 @@ class Game {
       else if (o.k === 'grant' && o.via === 'npc') { prompt = 'Speak'; if (use) { I.consume('interact'); const done = () => { if (!o.got) { o.got = true; s.flags['grant:' + room.id] = 1; this.grant(o.ability, o.name); } }; this.hud.say(o.name, o.got ? ['Keep the string dry and it will sing for you.', 'Loose it at what your blade cannot reach.'] : ['A seeker, in Lullhaven? The bells said someone would wake.', 'I string bows from dreamsilk. This one has waited longer than I have.', 'Take it. Hold the draw and it looses three.'], null, done); } }
       else if (o.k === 'npc') { prompt = o.shop ? 'Trade' : 'Speak'; if (use) { I.consume('interact'); o.shop ? this.openShop(o) : this.hud.say(NPC_NAMES[o.seed % NPC_NAMES.length], NPC_LINES[o.seed % NPC_LINES.length]); } }
       else if (o.k === 'item') { o.got = true; s.flags[o.key] = 1; const n = o.seed % 4; if (n === 0) { s.maskShards++; if (s.maskShards >= 4) { s.maskShards = 0; s.maxHp = Math.min(9, s.maxHp + 1); s.hp = s.maxHp; this.hud.banner('Mask restored', 'A new mask', 'Your shell hardens.'); } else this.hud.toast(`Mask shard (${s.maskShards} of 4)`); } else { const v = 30 + (o.seed % 7) * 15; this.dropLoot(o.x, o.y + 0.5, { shellShards: 3, rosaries: [v % 5, Math.floor(v / 5) % 5, Math.floor(v / 25)] }); this.hud.toast('A rosary cache'); } this.audio.play('token'); this.parts.burst(o.x, o.y + 0.5, 16, { c: [1, 0.9, 0.6], sp: 6, glow: true }); this.persist(); }
-      else if (o.k === 'door') { prompt = 'Enter'; if (use) { I.consume('interact'); p._play('EnterDoor'); p.control = false; setTimeout(() => { p.control = true; this.changeRoom(o.gate); }, 600); } }
+      else if (o.k === 'door') { prompt = 'Enter'; if (use) { I.consume('interact'); p._play('EnterDoor'); p.control = false; this.after(0.6, () => { p.control = true; this.changeRoom(o.gate); }); } }
     }
     this.objs = this.objs.filter(o => !(o.k === 'item' && o.got));
     this.hud.prompt(p.sitting ? null : prompt);
@@ -296,10 +312,11 @@ class Game {
     const gfx = this.gfx, L = gfx.layers, A = this.assets, room = this.room, t = this.time, p = this.player, c = this.cam, P = this.proc; if (!room) return;
     gfx.begin();
     const camX = (c.x + c.sx) * TILE - VIEW_W / 2, camY = (c.y + c.sy) * TILE - VIEW_H / 2;
-    const vx0 = c.x - 17, vx1 = c.x + 17, vy0 = c.y - 10, vy1 = c.y + 10; const vis = (x, y, m = 3) => x > vx0 - m && x < vx1 + m && y > vy0 - m && y < vy1 + m;
+    const vx0 = c.x - 14, vx1 = c.x + 14, vy0 = c.y - 8.5, vy1 = c.y + 8.5; const vis = (x, y, m = 3) => x > vx0 - m && x < vx1 + m && y > vy0 - m && y < vy1 + m;
     const tint = room.tint, acc = tint.accent;
     // room lights + glows
-    for (const l of room.lights) if (vis(l.x, l.y, 10)) { const fl = 0.9 + 0.1 * Math.sin(t * 7 + l.flicker) + 0.05 * Math.sin(t * 23 + l.flicker * 3); gfx.light(l.x, l.y, l.r, l.c, l.i * fl, true); L.glow.quad(A.glow, 0, 0, 64, 64, l.x * TILE - 20, l.y * TILE - 20, 40, 40, { color: l.c, alpha: 0.5 * fl }); }
+    for (const l of room.lights) if (vis(l.x, l.y, 10)) { const fl = 0.9 + 0.1 * Math.sin(t * 7 + l.flicker) + 0.05 * Math.sin(t * 23 + l.flicker * 3); gfx.light(l.x, l.y, l.r, l.c, l.i * fl, true); L.glow.quad(A.glow, 0, 0, 64, 64, l.x * TILE - 20, l.y * TILE - 20, 40, 40, { color: l.c, alpha: 0.5 * fl });
+      if (tint.life === 'moths') for (let k = 0; k < 3; k++) { const ph = l.flicker * (k + 1.7), w = 1.1 + k * 0.37, rr = 0.9 + k * 0.55 + Math.sin(t * 0.9 + ph) * 0.3; const mx = l.x + Math.cos(t * w + ph) * rr, my = l.y + Math.sin(t * w * 1.3 + ph) * rr * 0.6 + Math.sin(t * 5 + ph) * 0.08; const flap = Math.sin(t * 28 + ph) > 0; L.ent.rect(Math.round(mx * TILE), Math.round(my * TILE), 1, 1, [1, 0.93, 0.7]); L.ent.rect(Math.round(mx * TILE) - 1, Math.round(my * TILE) + (flap ? 1 : 0), 1, 1, [0.85, 0.75, 0.55]); L.ent.rect(Math.round(mx * TILE) + 1, Math.round(my * TILE) + (flap ? 1 : 0), 1, 1, [0.85, 0.75, 0.55]); L.glow.quad(A.glow, 0, 0, 64, 64, mx * TILE - 4, my * TILE - 4, 9, 9, { color: [1, 0.85, 0.5], alpha: 0.5 }); } }
     for (const s of room.shafts) if (vis(s.x, s.y - s.h / 2, 8)) L.glow.quad(A.shaft, 0, 0, 64, 128, (s.x - s.w / 2) * TILE, (s.y - s.h) * TILE, s.w * TILE, s.h * TILE, { color: [acc[0] * 0.5 + 0.3, acc[1] * 0.5 + 0.3, acc[2] * 0.5 + 0.4], alpha: 0.10 + 0.03 * Math.sin(t * 0.7 + s.x) });
     // ambient motes
     for (const m of room.motes) { const x = m.x + Math.sin(t * 0.3 * m.s + m.p) * 1.5, y = (m.y + t * 0.25 * m.s) % room.h; if (!vis(x, y, 0)) continue; if (room.solid(Math.floor(x), Math.floor(y))) continue; const a = (0.25 + 0.35 * Math.sin(t * 1.3 + m.p * 5)) * (0.5 + m.z * 0.5); if (a <= 0.05) continue; L.glow.quad(A.px, 0, 0, 1, 1, Math.round(x * TILE), Math.round(y * TILE), m.z > 0.8 ? 2 : 1, m.z > 0.8 ? 2 : 1, { color: tint.dust, alpha: a }); }
@@ -329,7 +346,7 @@ class Game {
     for (const q of this.projs) { if (!vis(q.x, q.y)) continue; const cc = q.kind === 'spit' ? [0.65, 1, 0.35] : acc; const r = q.kind === 'wave' ? 5 : 4; const ang = Math.atan2(q.vy, q.vx); L.ent.quad(P.orb, 0, 0, 16, 16, q.x * TILE - 8, q.y * TILE - 8, 16, 16, { color: cc, rot: ang }); L.glow.quad(A.glow, 0, 0, 64, 64, q.x * TILE - 12, q.y * TILE - 12, 24, 24, { color: cc, alpha: 0.8 }); gfx.light(q.x, q.y, 3.5, cc, 0.7, false); }
     for (const s of this.shocks) { const k = 1 - s.t / s.life; L.ent.quad(P.shock, 0, 0, 16, 24, Math.round(s.x * TILE - 8), Math.round(s.y * TILE), 16, Math.round(24 * (0.5 + k * 0.5)), { flipX: s.dir < 0, alpha: Math.min(1, k * 2) }); L.glow.quad(A.glow, 0, 0, 64, 64, s.x * TILE - 14, s.y * TILE - 6, 28, 28, { color: [0.9, 0.9, 1], alpha: 0.5 * k }); }
     for (const r of this.rains) { const fy = this._floorAt(r.x); if (r.t < 0.55) { const k = Math.max(0, r.t + 0.3); L.glow.quad(A.px, 0, 0, 1, 1, r.x * TILE - 1, fy * TILE, 2, (r.y - fy) * TILE, { color: [1, 0.3, 0.3], alpha: 0.25 + 0.3 * Math.abs(Math.sin(k * 18)) }); L.glow.quad(A.glow, 0, 0, 64, 64, r.x * TILE - 12, fy * TILE - 6, 24, 12, { color: [1, 0.4, 0.3], alpha: 0.6 }); } else if (r.cy !== undefined) { L.ent.quad(P.spear, 0, 0, 8, 32, r.x * TILE - 4, r.cy * TILE - 6, 8, 32, { color: acc }); L.glow.quad(P.spear, 0, 0, 8, 32, r.x * TILE - 4, r.cy * TILE - 6, 8, 32, { color: acc }); gfx.light(r.x, r.cy, 4, acc, 0.8, false); } }
-    for (const q of this.popups) { const k = q.t / 0.18; if (k < 1) { const sz = (26 + 20 * k) * q.s; L.glow.quad(A.slashTex, 0, 0, 64, 64, q.x * TILE - sz / 2, q.y * TILE - sz / 2, sz, sz, { alpha: 1 - k, rot: q.rot, color: [1, 0.96, 0.9] }); L.glow.quad(A.glow, 0, 0, 64, 64, q.x * TILE - sz * 0.7, q.y * TILE - sz * 0.7, sz * 1.4, sz * 1.4, { alpha: 0.8 * (1 - k) }); gfx.light(q.x, q.y, 5, [1, 0.95, 0.85], 1 - k, false); } }
+    for (const q of this.popups) { const k = q.t / 0.18; if (k < 1) { const sz = (26 + 20 * k) * q.s; L.glow.quad(A.slashTex, 0, 0, 64, 64, q.x * TILE - sz / 2, q.y * TILE - sz / 2, sz, sz, { alpha: 1 - k, rot: q.rot, color: [1, 0.96, 0.9] }); L.glow.quad(A.glow, 0, 0, 64, 64, q.x * TILE - sz * 0.6, q.y * TILE - sz * 0.6, sz * 1.2, sz * 1.2, { alpha: 0.45 * (1 - k) }); gfx.light(q.x, q.y, 5, [1, 0.95, 0.85], 1 - k, false); } }
     if (this.debugDraw) { for (let y = Math.floor(vy0); y <= vy1; y++) for (let x = Math.floor(vx0); x <= vx1; x++) if (room.solid(x, y)) L.ent.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2, [1, 0, 0], 0.25); L.ent.rect(p.x * TILE - 1, p.y * TILE - 1, 3, 3, [0, 1, 0]); for (const e of this.enemies) { L.ent.rect(e.x * TILE - 1, e.y * TILE - 1, 3, 3, [1, 1, 0]); L.ent.rect((e.x - e.w / 2) * TILE, e.y * TILE, e.w * TILE, e.h * TILE, [1, 1, 0], 0.3); } L.ent.rect((p.x - p.w / 2) * TILE, p.y * TILE, p.w * TILE, p.h * TILE, [0, 1, 0], 0.3); }
     this.parts.draw(); this.hud.draw();
     const f = gfx.fx; f.flash = this.flashT > 0 ? Math.min(0.85, this.flashT / (this.flashD || 1) * 0.8) : 0; f.fade = this.fade; f.hurt = this.hurtV * 0.9; f.aberr = this.aberr + (p.dead ? 0.004 : 0);

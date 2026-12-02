@@ -1,6 +1,7 @@
 // Asset loading. Everything is manifest-driven with fallbacks, so a biome or enemy whose art is
 // not generated yet borrows the nearest available set instead of breaking the room.
 import { THREE } from './gfx.js';
+import { makeBiomeArt } from './biomeart.js';
 
 const slug = s => s.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -27,12 +28,14 @@ export class Assets {
 
   biomeName(b) { return this.manifest.biomes[b] && this.manifest.biomes[b].tileset ? b : 'cavern'; }
   async loadBiome(b) {
+    this.biomeCache = this.biomeCache || new Map(); if (this.biomeCache.has(b)) return this.biomeCache.get(b);
     const name = this.biomeName(b), m = this.manifest.biomes[name], base = `assets/biomes/${name}/`;
     const fb = this.manifest.biomes.cavern, fbase = 'assets/biomes/cavern/';
     const out = { name, requested: b, tileset: m.tileset, tiles: await this.load(base + 'tileset.png'), layers: {}, props: [] };
     for (const l of ['bg_far', 'bg_mid', 'bg_near', 'fg']) out.layers[l] = m.layers[l] ? await this.load(base + l + '.png') : (fb.layers[l] ? await this.load(fbase + l + '.png') : null);
     const props = Object.keys(m.props).length ? [m.props, base] : [fb.props, fbase];
     for (const k in props[0]) { const t = await this.load(props[1] + 'props/' + k + '.png'); if (t) out.props.push({ name: k, ...props[0][k], tex: t }); }
+    out.art = makeBiomeArt(this.gfx, out, b.length * 31 + b.charCodeAt(0)); this.biomeCache.set(b, out);
     return out;
   }
   enemySlug(name) { return slug(name); }

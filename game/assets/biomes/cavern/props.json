@@ -11,12 +11,6 @@
 "h": 23,
 "glow": false
 },
-"floor_c": {
-"kind": "floor",
-"w": 28,
-"h": 19,
-"glow": false
-},
 "floor_big_a": {
 "kind": "floor",
 "w": 35,
@@ -37,8 +31,8 @@
 },
 "ceil_b": {
 "kind": "ceil",
-"w": 32,
-"h": 60,
+"w": 30,
+"h": 56,
 "glow": false
 },
 "light_a": {

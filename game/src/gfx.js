@@ -39,8 +39,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.004) discard;
   vec3 c = t.rgb * vCol.rgb; c = mix(c, vec3(1.0), clamp(vFx, 0.0, 1.0));
   // vFx < 0 : silhouette (flat colour, keeps alpha);  vFx < -1.5 : flat colour with ordered-dither alpha bands
   float a = t.a * vCol.a;
-  if (vFx < 0.0) c = vCol.rgb;
-  if (vFx < -1.5) { vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float b = fract(dot(q, vec2(0.25, 0.5)) + (q.x > 1.5 ? 0.125 : 0.0) + (q.y > 1.5 ? 0.0625 : 0.0)); a = floor(a * 6.0 + b) / 6.0; if (a <= 0.0) discard; }
+  if (vFx < 0.0 && vFx > -2.5) c = vCol.rgb;      // -3 : textured, with banded alpha
+  if (vFx < -1.5) { a = floor(a * 5.0 + 0.5) / 5.0; if (a <= 0.0) discard; }
   gl_FragColor = vec4(c, a); }`;
 
 function spriteMaterial(tex, add) {
@@ -135,7 +135,7 @@ void main(){ vWorld = aPos / ${TILE}.0; vCenter = aCenter; vCol = aCol; vParam =
 const LIGHT_FS = `
 uniform sampler2D uGrid; uniform vec2 uGridSize;
 varying vec2 vWorld; varying vec2 vCenter; varying vec4 vCol; varying vec2 vParam;
-float solidAt(vec2 p){ if (p.x < 0.0 || p.y < 0.0 || p.x >= uGridSize.x || p.y >= uGridSize.y) return 1.0;
+float solidAt(vec2 p){ p = clamp(p, vec2(0.0), uGridSize - 1.0);
   return texture2D(uGrid, (floor(p) + 0.5) / uGridSize).r; }
 void main(){
   vec2 w = (floor(vWorld * ${TILE}.0) + 0.5) / ${TILE}.0;       // snap to the pixel grid
@@ -162,12 +162,12 @@ void main(){
   float f1 = fbm(wp * vec2(0.09, 0.16) + vec2(uTime * 0.035, uTime * 0.01));
   float f2 = fbm(wp * vec2(0.21, 0.30) - vec2(uTime * 0.05, 0.0) + 31.0);
   float fog = clamp((f1 * 0.75 + f2 * 0.45 - 0.28) * 1.6, 0.0, 1.0);
-  bg = mix(bg, uFog, uFogAmt * (0.35 + 0.65 * fog));
+  bg = mix(bg, uFog, clamp(uFogAmt * (0.95 + 0.7 * fog), 0.0, 0.85));
   vec4 w = texture2D(tWorld, vUv);
   vec3 L = texture2D(tLight, vUv).rgb;
   // quantise the light into bands with an ordered dither so shading stays pixel-art crisp
   float lum = max(L.r, max(L.g, L.b));
-  float q = (floor(lum * uLightSteps + bayer(px)) / uLightSteps);
+  float q = (floor(lum * uLightSteps + 0.5 + (bayer(px) - 0.5) * 0.3) / uLightSteps);
   L *= lum > 0.0001 ? q / lum : 0.0;
   vec3 lit = w.rgb * min(uAmbient + L, vec3(1.18));
   vec3 c = mix(bg, lit, w.a);
@@ -210,7 +210,7 @@ void main(){
   if (uAberr > 0.0) { vec2 o = cc * uAberr; c = vec3(samp(uv + o).r, samp(uv).g, samp(uv - o).b); } else c = samp(uv);
   vec2 buv = (uv * vec2(${VIEW_W}.0, ${VIEW_H}.0) + 1.0 + uSub) / vec2(${RT_W}.0, ${RT_H}.0);
   vec3 bl = texture2D(tBloom, buv).rgb;
-  c += bl * uBloom;
+  c += min(bl, vec3(0.55)) * uBloom;
   float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, uSat);
   c = mix(c, curve(clamp(c, 0.0, 1.0)), 0.55);
   float v = smoothstep(0.95, 0.25, length(cc * vec2(1.0, 0.82))); c *= mix(1.0 - uVig, 1.0, v);
@@ -253,7 +253,7 @@ export class Gfx {
     this.fsCam = new THREE.Camera();
     const V3 = (a, b, c) => new THREE.Vector3(a, b, c);
     this.compMat = fsMat(COMPOSITE_FS, { tBg: { value: this.rtBg.texture }, tWorld: { value: this.rtWorld.texture }, tLight: { value: this.rtLight.texture }, tGlow: { value: this.rtGlow.texture }, tFg: { value: this.rtFg.texture },
-      uBgTint: { value: V3(1, 1, 1) }, uFog: { value: V3(0.2, 0.25, 0.4) }, uAmbient: { value: V3(0.3, 0.3, 0.4) }, uFgTint: { value: V3(0.2, 0.2, 0.3) }, uFogAmt: { value: 0.3 }, uTime: { value: 0 }, uDark: { value: 0 }, uLightSteps: { value: 22 }, uCam: { value: new THREE.Vector2() } });
+      uBgTint: { value: V3(1, 1, 1) }, uFog: { value: V3(0.2, 0.25, 0.4) }, uAmbient: { value: V3(0.3, 0.3, 0.4) }, uFgTint: { value: V3(0.2, 0.2, 0.3) }, uFogAmt: { value: 0.3 }, uTime: { value: 0 }, uDark: { value: 0 }, uLightSteps: { value: 10 }, uCam: { value: new THREE.Vector2() } });
     this.blurMat = fsMat(BLUR_FS, { tSrc: { value: null }, tAdd: { value: this.rtGlow.texture }, uDir: { value: new THREE.Vector2() }, uThresh: { value: 0 } });
     this.finalMat = fsMat(FINAL_FS, { tScene: { value: this.rtComp.texture }, tBloom: { value: this.rtB4.texture }, tGlow: { value: this.rtGlow.texture }, uSub: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2(VIEW_W, VIEW_H) },
       uTime: { value: 0 }, uSat: { value: 1 }, uBloom: { value: 0.9 }, uVig: { value: 0.45 }, uFlash: { value: 0 }, uFlashCol: { value: V3(1, 1, 1) }, uAberr: { value: 0 }, uFade: { value: 1 }, uHurt: { value: 0 },

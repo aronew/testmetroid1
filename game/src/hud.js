@@ -15,16 +15,16 @@ export class Hud {
       <div id="banner"><div class="k"></div><div class="t"></div><div class="d"></div></div>
       <div id="boss"><div class="bn"></div><div class="bar"><i></i><b></b></div></div>
       <div id="dialog"><div class="who"></div><div class="txt"></div><div class="opts"></div></div>
-      <div id="map"><canvas width="960" height="540"></canvas><div class="legend"></div></div>
+      <div id="map"><canvas width="384" height="216"></canvas><div class="legend"></div></div>
       <div id="toast"></div>
       <div id="pause"><h1>Paused</h1><div class="keys"></div></div>
       <div id="start"><div class="logo">THE SLEEPING REACH</div><div class="tag">a dream of two hundred rooms</div><div class="press">press any key</div></div>`;
     this.q = s => el.querySelector(s);
   }
-  layout() { const g = this.g.gfx; this.el.style.width = g.cssW + 'px'; this.el.style.height = g.cssH + 'px'; this.el.style.setProperty('--s', (g.cssW / VIEW_W).toFixed(4)); }
+  layout() { const g = this.g.gfx; this.el.style.width = g.cssW + 'px'; this.el.style.height = g.cssH + 'px'; this.el.style.setProperty('--s', (g.cssW / VIEW_W).toFixed(4)); const cv = this.q('#map canvas'); if (cv) { cv.width = VIEW_W; cv.height = VIEW_H; } }
   pulse(k) { this.pulseT[k] = 0.35; }
-  areaTitle(name, sub) { this.q('#title .name').textContent = name; this.q('#title .sub').textContent = sub || ''; this.titleT = 4.2; const t = this.q('#title'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
-  prompt(t) { if (t !== this.promptText) { this.promptText = t; const p = this.q('#prompt'); p.textContent = t || ''; p.classList.toggle('show', !!t); } }
+  areaTitle(name, sub) { if (this.g.noTitle) return; this.q('#title .name').textContent = name; this.q('#title .sub').textContent = sub || ''; this.titleT = 4.2; const t = this.q('#title'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+  prompt(t) { if (this.dialog) t = null; if (t !== this.promptText) { this.promptText = t; const p = this.q('#prompt'); p.textContent = t || ''; p.classList.toggle('show', !!t); } }
   toast(t) { const e = this.q('#toast'); e.textContent = t; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); }
   banner(kicker, title, desc) { const b = this.q('#banner'); b.querySelector('.k').textContent = kicker; b.querySelector('.t').textContent = title; b.querySelector('.d').textContent = desc; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); this.bannerT = 4.5; }
   abilityBanner(a) { const i = ABILITY_INFO[a] || { title: a, text: '' }; this.banner('Ability gained', i.title, i.text); }
@@ -83,22 +83,20 @@ export class Hud {
   // ------------------------------------------------------------ map
   toggleMap(on) { this.mapOpen = on ?? !this.mapOpen; this.q('#map').classList.toggle('show', this.mapOpen); if (this.mapOpen) this.drawMap(); }
   drawMap() {
-    const g = this.g, W = g.assets.world, cv = this.q('#map canvas'), c = cv.getContext('2d'), s = g.save; c.clearRect(0, 0, cv.width, cv.height);
+    const g = this.g, W = g.assets.world, cv = this.q('#map canvas'), c = cv.getContext('2d'), s = g.save; c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
     const rooms = W.rooms.filter(r => r.rect); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const r of rooms) { x0 = Math.min(x0, r.rect.x); y0 = Math.min(y0, r.rect.y); x1 = Math.max(x1, r.rect.x + r.rect.w); y1 = Math.max(y1, r.rect.y + r.rect.h); }
-    const sc = Math.min((cv.width - 60) / (x1 - x0), (cv.height - 90) / (y1 - y0)), ox = (cv.width - (x1 - x0) * sc) / 2, oy = 50 + (cv.height - 90 - (y1 - y0) * sc) / 2;
-    const all = g.debugAll; let seen = 0;
+    const sc = Math.max(2, Math.floor(Math.min((cv.width - 16) / (x1 - x0), (cv.height - 52) / (y1 - y0)))), ox = Math.round((cv.width - (x1 - x0) * sc) / 2), oy = 22 + Math.round((cv.height - 52 - (y1 - y0) * sc) / 2);
+    const all = g.debugAll; let seen = 0; const blink = Math.floor(performance.now() / 250) % 2;
     for (const r of rooms) {
       const v = s.visited[r.id] || all; if (v) seen++; const adj = !v && r.gates.some(gt => s.visited[gt.to]); if (!v && !adj) continue;
-      const x = ox + (r.rect.x - x0) * sc, y = oy + (r.rect.y - y0) * sc, w = r.rect.w * sc - 2, h = r.rect.h * sc - 2;
-      c.globalAlpha = v ? 1 : 0.28; c.fillStyle = ZONE_COL[r.zone] || '#aaa'; c.beginPath(); c.roundRect(x + 1, y + 1, w, h, 3); c.fill();
-      c.fillStyle = 'rgba(8,8,16,0.55)'; c.beginPath(); c.roundRect(x + 2.5, y + 2.5, w - 3, h - 3, 2); c.fill();
-      if (v) { c.fillStyle = '#fff'; c.font = '700 9px Georgia'; c.textAlign = 'center'; const cx = x + w / 2 + 1, cy = y + h / 2 + 4; const ic = r.bench ? '⌂' : r.boss ? (s.flags['boss:' + r.id] ? '✕' : '☠') : r.grant ? (s.flags['grant:' + r.id] ? '' : '✦') : r.token ? (s.flags['tok:' + r.id] ? '' : '◆') : ''; if (ic) c.fillText(ic, cx, cy); }
-      if (r.id === g.room.id) { c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 200); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, w + 2, h + 2, 4); c.stroke(); }
+      const x = ox + (r.rect.x - x0) * sc, y = oy + (r.rect.y - y0) * sc, w = r.rect.w * sc - 1, h = r.rect.h * sc - 1;
+      c.globalAlpha = v ? 1 : 0.3; c.fillStyle = ZONE_COL[r.zone] || '#aaa'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(8,8,16,0.6)'; if (w > 2 && h > 2) c.fillRect(x + 1, y + 1, w - 2, h - 2);
+      if (v) { const cx = x + (w >> 1), cy = y + (h >> 1); const mark = r.bench ? '#ffe7a1' : r.boss ? (s.flags['boss:' + r.id] ? '#6b6659' : '#ff6a5a') : r.grant && !s.flags['grant:' + r.id] ? '#ffffff' : r.token && !s.flags['tok:' + r.id] ? '#c9f1ff' : null; if (mark) { c.fillStyle = mark; c.fillRect(cx, cy, 1, 1); if (r.boss || r.grant) { c.fillRect(cx - 1, cy, 3, 1); c.fillRect(cx, cy - 1, 1, 3); } } }
+      if (r.id === g.room.id && blink) { c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1); }
     }
-    c.globalAlpha = 1; c.fillStyle = '#e9e4d4'; c.font = '600 20px Georgia'; c.textAlign = 'center'; const z = W.zones.find(z => z.id === g.room.zone); c.fillText(z ? z.name.toUpperCase() : '', cv.width / 2, 30);
-    const ab = Object.keys(s.abilities).filter(a => s.abilities[a]); const tk = Object.keys(s.tokens).length;
-    this.q('#map .legend').innerHTML = `<span>${seen} / ${rooms.length} rooms</span><span>Needle ${s.needle + 1}</span><span>Shards ${s.shards}</span><span>Sigils ${tk} / 5</span><span>${ab.map(a => (ABILITY_INFO[a] || { title: a }).title).join(' · ') || 'no abilities yet'}</span><span>⌂ bench &nbsp; ☠ boss &nbsp; ✦ shrine &nbsp; ◆ sigil</span>`;
+    c.globalAlpha = 1; const z = W.zones.find(z => z.id === g.room.zone); const ab = Object.keys(s.abilities).filter(a => s.abilities[a]); const tk = Object.keys(s.tokens).length;
+    this.q('#map .legend').innerHTML = `<span style="color:#fff3c4">${z ? z.name : ''}</span><span>${seen}/${rooms.length} rooms</span><span>Needle ${s.needle + 1}</span><span>Shards ${s.shards}</span><span>Sigils ${tk}/5</span>`;
   }
   pause(on) { this.q('#pause').classList.toggle('show', on); if (on) this.q('#pause .keys').innerHTML = [['Move', 'Arrows / WASD'], ['Jump', 'Z / Space'], ['Attack (hold: heavy)', 'X / J'], ['Dash', 'C / Shift'], ['Bow', 'F'], ['Spell', 'V'], ['Grapple', 'E'], ['Heal (hold)', 'Q'], ['Interact', 'Up'], ['Map', 'Tab / M'], ['Mute', 'N']].map(k => `<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join(''); }
   start(on) { this.q('#start').classList.toggle('show', on); }

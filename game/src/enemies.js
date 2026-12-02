@@ -162,10 +162,10 @@ export class Enemy {
     const m = this.art.meta, a = m.anims[this.anim] || m.anims.idle; const x = this.px + (this.x - this.px) * alpha, y = this.py + (this.y - this.py) * alpha;
     let i = Math.floor(this.animT * a.fps); i = a.loop ? i % a.n : Math.min(a.n - 1, i);
     const f = { x: i * m.w, y: a.row * m.h, w: m.w, h: m.h }; const flip = (m.facing === 'left') === (this.face > 0);
-    let alphaV = 1, flash = this.flash > 0 ? 1 : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
+    let alphaV = 1, flash = this.flash > 0 ? (this.boss ? 0.55 : 0.85) : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
     if (this.spawnT > 0) { alphaV = 1 - this.spawnT / 0.6; flash = 0.8; }
     const tele = this.tele > 0 ? 0.35 + 0.35 * Math.sin(this.tele * 40) : 0;
-    const col = this.art.fallback ? this.tint || [0.8, 0.85, 1] : (this.tintC || [1, 1, 1]);
+    const col = this.art.fallback ? this.tint || [1.0, 1.1, 1.4] : (this.tintC || [1.35, 1.35, 1.42]);
     const sc = this.scale || 1; const sq = this.squash;
     L.ent.sprite(this.art.tex, f, x, y - (this.fly ? 0 : 0.02), { ox: m.feet[0], oy: m.feet[1], flipX: flip, alpha: alphaV, flash: Math.max(flash, tele * 0.6), color: col, scale: sc, scaleX: 1 + sq, scaleY: 1 - sq });
     if (tele > 0) g.gfx.light(x, y + this.h / 2, 3, [1, 0.5, 0.35], tele, false);
