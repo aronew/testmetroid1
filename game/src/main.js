@@ -49,19 +49,29 @@ class Game {
   async loadRoom(id, entry, opts = {}) {
     const data = typeof id === 'object' ? id : (this.assets.roomBundle && this.assets.roomBundle[id]) || await (await fetch(`data/rooms/${id}.json`)).json(); const prev = this.room; id = data.id;
     this.parts.clear(); this.enemies = []; this.objs = []; this.hooks = []; this.shots = []; this.projs = []; this.loot = []; this.shocks = []; this.rains = []; this.arena = null; this.bossRef = null; this.hud.boss(null);
-    const room = new Room(data, this); await room.build(); this.room = room; this.timers = this.timers.filter(t => t.keep); this.transition = false; this.respawning = false; this.player.control = true; this.autoWalk = null; this.input.virtual = {};
-    const p = this.player; p.atk = null; p.grap = null; p.dashT = 0; p.trail = []; p.fx = [];
+    const room = new Room(data, this); await room.build(); this.room = room; this.timers = this.timers.filter(t => t.keep); this.transition = false; this.respawning = false; this.player.control = true; this.autoWalk = null; this.input.virtual = {}; this.entryArc = null;
+    const p = this.player; p.atk = null; p.grap = null; p.dashT = 0; p.trail = []; p.fx = []; p.entryShield = 0.8;
     if (entry && typeof entry === 'object') { p.place(entry.x, entry.y); }
     else if (!entry && data.objects.some(o => o.k === 'bench')) { const b = data.objects.find(o => o.k === 'bench'); p.place(b.x - 1.5, b.y); }
     else {
       const g = room.gateById[entry] || room.gates.find(g => g.dir === 'left' || g.dir === 'right') || room.gates[0]; let x = g.x + 0.5, y = g.y;
       if (g.dir === 'left') { x = 0.7; } else if (g.dir === 'right') { x = room.w - 0.7; } else if (g.dir === 'top') { y = room.h - 2.2; } else if (g.dir === 'bot') { y = 0.3; }
-      const keepV = opts.vel; p.place(x, y);
+      const keepV = opts.vel; p.place(x, y); this.unstick(p);
       if (g.dir === 'left') { p.face = 1; p.vx = MOVE.run; } else if (g.dir === 'right') { p.face = -1; p.vx = -MOVE.run; }
-      else if (g.dir === 'bot') { p.vy = 34; p.jumping = false; p.onGround = false; if (keepV) p.vx = keepV.vx; this.autoWalk = null; }
+      else if (g.dir === 'bot') {
+        // coming up through a hole in the floor: pop up and land on the nearest ledge beside the opening
+        // a cracked floor over the hole bursts open, and a seal opens if you already hold what it asks for
+        for (const gr of room.groups.values()) if (!gr.open && Math.abs(gr.cx - (g.x + 1.5)) < 5 && gr.cy < 10 && (gr.kind === 'brk' || (gr.kind === 'seal' && this.hasAll(gr.need)))) room.openGroup(gr, true);
+        const A = this.entryArcFor(x, y, keepV && keepV.vx ? Math.sign(keepV.vx) : 0);
+        if (A && A.place) { p.place(A.place.x, A.place.y + 0.001); }
+        else if (A) { this.entryArc = A; p.face = A.x1 >= x ? 1 : -1; p.control = false; }
+        else { p.vy = 34; p.jumping = false; p.onGround = false; }
+        this.autoWalk = null;
+      }
       else if (g.dir === 'top') { p.vy = -6; }
       if (g.dir === 'left' || g.dir === 'right') this.autoWalk = { dir: g.dir === 'left' ? 1 : -1, t: 0.1 };
     }
+    { const q = this.entryArc ? { x: this.entryArc.x1, y: this.entryArc.y1 } : this.nearestStandable(p.x, p.y, 30); if (q) p.safe = q; }
     this.save.visited[id] = 1; this.save.room = id;
     await this.spawnObjects(); this.snapCam();
     // environment from the kit's biome look
@@ -94,6 +104,29 @@ class Game {
     const z = W.zones.find(z => z.id === room.zone); this.bossGrant = null;
     if (z && z.boss && z.boss.room === room.id) { const g = z.grants.find(g => g.via === 'boss'); if (g && !this.save.abilities[g.ability]) { this.bossGrant = g; if (f['boss:' + room.id]) this.objs.push({ k: 'grant', x: room.w / 2, y: this._floorAt(room.w / 2), r: 1.0, ability: g.ability, via: 'pickup', name: g.name }); } }
   }
+  hazardNear(x, y) { const r = this.room; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (r.hazardAt(x + dx, y + dy)) return true; return false; }
+  nearestStandable(x, y, R) { const x0 = Math.floor(x), y0 = Math.floor(y); for (let rad = 0; rad <= R; rad++) { let best = null; for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue; const xx = x0 + dx, yy = y0 + dy; if (this.standable(xx, yy) && !this.hazardNear(xx, yy) && (!best || Math.abs(dy) < Math.abs(best.y - y0))) best = { x: xx + 0.5, y: yy }; } if (best) return best; } return null; }
+  // standable spot (feet cell free, two cells of headroom, solid floor below) nearest to (x, y)
+  standable(x, y) { const r = this.room; return x >= 1 && x < r.w - 1 && y >= 1 && y < r.h - 1 && !r.solid(x, y) && !r.solid(x, y + 1) && !r.solid(x, y + 2 > r.h - 1 ? y + 1 : y + 2) && r.solid(x, y - 1) && !r.hazardAt(x, y) && !r.hazardAt(x, y - 1); }
+  bodyBlocked(x, y) { const r = this.room, p = this.player, hw = p.w / 2 - 0.02; for (let yy = Math.floor(y + 0.05); yy <= Math.floor(y + p.h - 0.05); yy++) for (let xx = Math.floor(x - hw); xx <= Math.floor(x + hw); xx++) if (r.solid(xx, yy)) return true; return false; }
+  arcAt(a, k) { if (k < 0.5) { const u = k / 0.5; return [a.x0, a.y0 + (a.top - a.y0) * (1 - (1 - u) * (1 - u))]; } const u = (k - 0.5) / 0.5; return [a.x0 + (a.x1 - a.x0) * Math.sin(u * Math.PI / 2), a.top + (a.y1 - a.top) * u * u]; }
+  // the first ledge beside a floor opening whose pop-up arc is clear of terrain
+  entryArcFor(hx, y0, prefer) {
+    const r = this.room, x0 = Math.floor(hx), cands = [];
+    for (let y = 1; y < Math.min(r.h - 2, 48); y++) for (let dx = -16; dx <= 16; dx++) { const x = x0 + dx; if (Math.abs(dx) < 2 || x < 1 || x >= r.w - 1 || !this.standable(x, y)) continue; cands.push({ x: x + 0.5, y, d: Math.abs(dx) + y * 0.6 + (prefer && Math.sign(dx) !== prefer ? 2 : 0) }); }
+    cands.sort((a, b) => a.d - b.d);
+    for (const c of cands.slice(0, 60)) for (const lift of [2.6, 3.6, 5]) { const a = { x0: hx, y0, x1: c.x, y1: c.y, top: c.y + lift, t: 0, T: 0.5 + Math.min(0.3, Math.abs(c.y - y0) * 0.02) }; let ok = true; for (let k = 0.04; k <= 1.0001 && ok; k += 0.04) { const [x, y] = this.arcAt(a, k); if (y > 0.6 && this.bodyBlocked(x, y)) ok = false; } if (ok) return a; }
+    return cands.length ? { place: cands[0] } : null;
+  }
+  ledgeBeside(hx, prefer) {
+    const r = this.room, x0 = Math.floor(hx); let best = null, bd = 1e9;
+    for (let y = 1; y < Math.min(r.h - 2, 40); y++) for (let dx = -14; dx <= 14; dx++) { const x = x0 + dx; if (x < 1 || x >= r.w - 1 || !this.standable(x, y)) continue; let sideOk = true; for (let k = 0; k < 3; k++) if (r.solid(x0, y + k + 1)) sideOk = false;
+      const d = Math.abs(dx) * 1.0 + y * 0.6 + (prefer && Math.sign(dx) !== prefer ? 2 : 0) + (sideOk ? 0 : 6); if (Math.abs(dx) < 2) continue; if (d < bd) { bd = d; best = { x: x + 0.5, y }; } }
+    return best;
+  }
+  // if a spawn point lands inside solid (or in a closed gate), move to the nearest free spot
+  unstick(p) { const r = this.room, hw = p.w / 2 - 0.02; const blocked = (x, y) => { for (let yy = Math.floor(y + 0.05); yy <= Math.floor(y + p.h - 0.05); yy++) for (let xx = Math.floor(x - hw); xx <= Math.floor(x + hw); xx++) if (r.solid(xx, yy)) return true; return false; };
+    if (!blocked(p.x, p.y)) return; for (let rad = 1; rad < 12; rad++) for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue; const x = Math.floor(p.x) + dx + 0.5, y = Math.floor(p.y) + dy; if (y < 0 || y >= r.h - 2 || x < 0.5 || x > r.w - 0.5) continue; if (!blocked(x, y)) { p.place(x, y + 0.01); return; } } }
   _floorAt(x) { const r = this.room; for (let y = r.h - 2; y > 0; y--) if (!r.solid(Math.floor(x), y) && r.solid(Math.floor(x), y - 1)) { let ok = true; for (let k = 0; k < 3; k++) if (r.solid(Math.floor(x), y + k)) ok = false; if (ok) return y; } return 4; }
   snapCam() { const p = this.player, lim = this.room.cameraClamp(p.x, p.y + 1); this.cam.x = Math.max(lim[0], Math.min(lim[2], p.x)); this.cam.y = Math.max(lim[1], Math.min(lim[3], p.y + 2.6)); this.camLim = lim; }
   async changeRoom(gate, vel) {
@@ -123,7 +156,11 @@ class Game {
     const p = this.player, room = this.room, I = this.input;
     if (this.timers.length) { const due = []; for (const t of this.timers) { t.t -= dt; if (t.t <= 0) due.push(t); } if (due.length) { this.timers = this.timers.filter(t => t.t > 0); for (const t of due) t.fn(); } }
     if (this.autoWalk) { this.autoWalk.t -= dt; I.virtual[this.autoWalk.dir > 0 ? 'right' : 'left'] = true; if (this.autoWalk.t <= 0) { I.virtual = {}; this.autoWalk = null; } }
-    p.update(dt);
+    if (this.entryArc) { const a = this.entryArc; a.t += dt; const k = Math.min(1, a.t / a.T); p.px = p.x; p.py = p.y;
+      // rise straight up out of the hole, then drift across onto the ledge
+      [p.x, p.y] = this.arcAt(a, k); p.vy = k < 0.5 ? 12 : -10; p.onGround = false; p._anim(dt);
+      if (k >= 1) { this.entryArc = null; p.place(a.x1, a.y1 + 0.001); p.control = true; p._land(); } }
+    else p.update(dt);
     for (const e of this.enemies) e.update(dt); this.enemies = this.enemies.filter(e => !e.remove);
     this.updateAmbient(dt); this.updateShots(dt); this.updateLoot(dt); this.updateObjects(dt); this.updateArena(dt); this.parts.update(dt);
     for (const g of room.groups.values()) if (g.open) g.t += dt;
@@ -135,7 +172,10 @@ class Game {
       if (dir) {
         if (this.arenaLocked()) { p.x = Math.max(0.5, Math.min(room.w - 0.5, p.x)); }
         else { let best = null, bd = 1e9; for (const g of room.gates) { if (g.dir !== dir) continue; const d = dir === 'left' || dir === 'right' ? Math.abs(g.y - p.y) : Math.abs(g.x + 0.5 - p.x); if (d < bd) { bd = d; best = g; } }
-          if (best) this.changeRoom(best, { vx: p.vx }); else { p.x = Math.max(0.5, Math.min(room.w - 0.5, p.x)); if (p.y < -0.6) this.hazardHit(-1, -1); } }
+          // a lever gate that has not been opened from its far side is a closed exit: bump against it instead of passing
+          const shut = best && best.object && best.object.kind === 'lever' && !this.save.flags['lever:' + [room.id, best.to].sort().join('|')];
+          if (shut) { if (dir === 'left' || dir === 'right') { p.x = Math.max(0.5, Math.min(room.w - 0.5, p.x)); p.vx = 0; } else if (dir === 'top') { p.y = room.h - 1 - p.h; p.vy = Math.min(p.vy, 0); } else { p.y = -0.5; p.vy = 0; } if (!this._shutT || this.time - this._shutT > 2) { this._shutT = this.time; this.hud.toast('A gate is shut from the other side'); this.audio.play('thud'); } }
+          else if (best) this.changeRoom(best, { vx: p.vx }); else { p.x = Math.max(0.5, Math.min(room.w - 0.5, p.x)); if (p.y < -0.6) this.hazardHit(-1, -1); } }
       }
     }
     if (this.shakeT > 0) this.shakeT -= dt; if (this.flashT > 0) this.flashT -= dt; this.hurtV = Math.max(0, this.hurtV - dt * 1.6); this.aberr = Math.max(0, this.aberr - dt * 0.03);
@@ -244,7 +284,9 @@ class Game {
     const dmg = HAZARD_DAMAGE[(hz && hz.type) || 'SPIKES'] || 1; const was = p.invul; p.invul = 0; p.hurt(dmg, p.x - p.face); if (p.dead) return;
     this.respawning = true; this.fadeTo = 0; p.control = false; p.vx = 0;
     // respawn on the last safe footing the player actually stood on (never across the hazard); the kit's marker is the fallback
-    let m = p.safe; if (!m || room.solid(Math.floor(m.x), Math.floor(m.y + 0.2)) || room.hazardAt(Math.floor(m.x), Math.floor(m.y + 0.2))) m = hz && hz.marker ? { x: hz.marker[0] + 0.5, y: hz.marker[1] } : p.safe;
+    const ok = q => q && this.standable(Math.floor(q.x), Math.floor(q.y + 0.05)) && !this.hazardNear(Math.floor(q.x), Math.floor(q.y + 0.05));
+    let m = p.safe; if (!ok(m)) m = hz && hz.marker ? { x: hz.marker[0] + 0.5, y: hz.marker[1] } : null;
+    if (!ok(m)) m = this.nearestStandable(m ? m.x : p.x, m ? m.y : p.y, 24) || this.nearestStandable(p.x, p.y, 60) || p.safe;
     this.after(0.42, () => { p.place(m.x, m.y + 0.01); p.hurtT = 0; p.invul = 1.2; p.control = true; this.snapCam(); this.fadeTo = 1; this.respawning = false; });
   }
   onPlayerDeath() {

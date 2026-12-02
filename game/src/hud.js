@@ -32,7 +32,7 @@ export class Hud {
   // dialog: {who, lines:[...], options:[{label, fn, disabled}]}
   say(who, lines, options, done) { this.dialog = { who, lines: Array.isArray(lines) ? lines : [lines], i: 0, options, done, sel: 0, shown: 0 }; this.q('#dialog').classList.add('show'); this._dlg(); }
   _dlg() {
-    const d = this.dialog, e = this.q('#dialog'); e.querySelector('.who').textContent = d.who; e.querySelector('.txt').textContent = d.lines[d.i].slice(0, Math.floor(d.shown));
+    const d = this.dialog, e = this.q('#dialog'); if (!d) return; e.querySelector('.who').textContent = d.who; e.querySelector('.txt').textContent = d.lines[d.i].slice(0, Math.floor(d.shown));
     const last = d.i === d.lines.length - 1 && d.shown >= d.lines[d.i].length; const o = e.querySelector('.opts');
     o.innerHTML = last && d.options ? d.options.map((p, i) => `<div class="${i === d.sel ? 'sel' : ''} ${p.disabled ? 'dis' : ''}">${p.label}</div>`).join('') : '';
   }
@@ -45,7 +45,7 @@ export class Hud {
       if (I.pressed.up) { d.sel = (d.sel + d.options.length - 1) % d.options.length; this.g.audio.play('ui'); } if (I.pressed.down) { d.sel = (d.sel + 1) % d.options.length; this.g.audio.play('ui'); }
       if (I.pressed.confirm || I.pressed.attack) { const o = d.options[d.sel]; if (!o.disabled) { this.g.audio.play('ui'); const r = o.fn && o.fn(); if (r !== 'keep') this.closeDialog(); else { d.options = typeof d.refresh === 'function' ? d.refresh() : d.options; } } }
       if (I.pressed.pause) this.closeDialog();
-      this._dlg(); return true;
+      if (this.dialog) this._dlg(); return true;
     }
     if (I.pressed.confirm || I.pressed.attack || I.pressed.interact) { this.g.audio.play('ui'); if (last) this.closeDialog(); else { d.i++; d.shown = 0; this._dlg(); } }
     return true;

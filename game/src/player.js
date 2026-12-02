@@ -29,7 +29,7 @@ export class Player {
   get save() { return this.g.save; }
   has(a) { return !!this.save.abilities[a]; }
   get needle() { return NEEDLE[Math.min(4, this.save.needle)]; }
-  place(x, y) { this.x = x; this.y = y; this.px = x; this.py = y; this.vx = this.vy = 0; this.safe = { x, y }; }
+  place(x, y) { this.x = x; this.y = y; this.px = x; this.py = y; this.vx = this.vy = 0; const g = this.g; if (g.room && g.standable && g.standable(Math.floor(x), Math.floor(y + 0.05))) this.safe = { x: Math.floor(x) + 0.5, y: Math.floor(y + 0.05) }; }
 
   // ------------------------------------------------------------ physics helpers
   _moveX(dx) {
@@ -61,7 +61,7 @@ export class Player {
   // ------------------------------------------------------------ update (fixed step)
   update(dt) {
     const g = this.g, I = g.input, M = MOVE; this.px = this.x; this.py = this.y;
-    this.invul = Math.max(0, this.invul - dt); this.dashCd = Math.max(0, this.dashCd - dt); this.comboT = Math.max(0, this.comboT - dt);
+    this.invul = Math.max(0, this.invul - dt); this.entryShield = Math.max(0, (this.entryShield || 0) - dt); this.dashCd = Math.max(0, this.dashCd - dt); this.comboT = Math.max(0, this.comboT - dt);
     this.flashT = Math.max(0, this.flashT - dt); this.landT = Math.max(0, this.landT - dt); this.squash *= Math.pow(0.0005, dt);
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
     if (this.dead) { this.deadT += dt; this.vx = 0; this.vy = Math.max(-M.maxFall, this.vy - M.gravity * dt); this._moveY(this.vy * dt); this._anim(dt); return; }
@@ -141,7 +141,7 @@ export class Player {
     const g = this.g, r = g.room;
     for (const t of this.trail) t.t += dt; this.trail = this.trail.filter(t => t.t < 0.22);
     // remember the last safe footing for hazard respawns
-    if (this.onGround && this.hurtT <= 0) { const tx = Math.floor(this.x), ty = Math.floor(this.y - 0.5); if (r.cell(tx, ty) === SOLID && !r.hazardAt(tx - 1, ty + 1) && !r.hazardAt(tx + 1, ty + 1) && !r.hazardAt(tx - 1, ty) && !r.hazardAt(tx + 1, ty) && r.solid(tx - 1, ty) && r.solid(tx + 1, ty)) this.safe = { x: tx + 0.5, y: ty + 1 }; }
+    if (this.onGround && this.hurtT <= 0) { const tx = Math.floor(this.x), ty = Math.floor(this.y - 0.5); if (r.cell(tx, ty) === SOLID && !r.hazardAt(tx - 1, ty + 1) && !r.hazardAt(tx + 1, ty + 1) && !r.hazardAt(tx, ty + 1) && (r.solid(tx - 1, ty) || r.solid(tx + 1, ty)) && this.g.standable(tx, ty + 1)) this.safe = { x: tx + 0.5, y: ty + 1 }; }
     // hazards
     const hw = this.w * 0.3;
     for (const [ox, oy] of [[-hw, 0.15], [hw, 0.15], [-hw, this.h * 0.6], [hw, this.h * 0.6], [0, this.h - 0.2]]) { const cx = Math.floor(this.x + ox), cy = Math.floor(this.y + oy); if (r.hazardAt(cx, cy)) { g.hazardHit(cx, cy); break; } }
@@ -248,7 +248,7 @@ export class Player {
 
   // ------------------------------------------------------------ damage
   hurt(dmg, fromX, opts = {}) {
-    if (this.invul > 0 || this.dead || this.g.cutscene) return false;
+    if (this.invul > 0 || this.entryShield > 0 || this.dead || this.g.cutscene) return false;
     const g = this.g; this.save.hp -= dmg; this.invul = MOVE.hurtInvul; this.hurtT = MOVE.hurtLock; this.atk = null; this.charging = false; this.chargeT = 0; this.dashT = 0; this.grap = null; this.bowT = -1; this.castT = -1; this.healT = 0; this.jumping = false;
     const dir = this.x >= fromX ? 1 : -1; this.vx = dir * MOVE.hurtKnock[0]; this.vy = MOVE.hurtKnock[1]; this.face = -dir; this.onGround = false;
     this._play('Hurt'); g.audio.play('hurt'); g.fx.hitstop(0.16); g.fx.shake(0.3, 6); g.fx.hurtFlash(); g.hud.pulse('hp'); this.flashT = 0.08;

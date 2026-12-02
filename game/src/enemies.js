@@ -206,7 +206,7 @@ export class Boss extends Enemy {
       case 'stagger': this.vx = 0; if (this.fly) this.vy = Math.max(-6, this.vy - 20 * dt); this.setAnim('idle'); if (this.t > 1.6) { this.state = 'idle'; this.t = 0; this.cool = 0.4; this.stagger = 0; } break;
       case 'idle': {
         this.face = sgn; this.setAnim(Math.abs(this.vx) > 0.5 ? 'move' : 'idle');
-        if (this.fly) hover(p.x - sgn * 5, this.homeY + Math.sin(this.t * 2) * 0.8);
+        if (this.fly) hover(p.x - sgn * 3.6, this.homeY + Math.sin(this.t * 2) * 0.8);
         else this.vx = adx > 3.2 + this.w / 2 ? sgn * sp : 0;
         if (this.cool <= 0) {
           let opts = this.kit.atk.filter(a => a !== this.last); if (adx > 8) opts = opts.filter(a => a !== 'slam' && a !== 'thrust').concat(opts.includes('leap') ? ['leap'] : []);
@@ -222,7 +222,7 @@ export class Boss extends Enemy {
         break;
       }
       case 'strike': this._strikeStep(dt); break;
-      case 'recover': this.vx *= Math.pow(0.02, dt); if (this.fly) hover(this.x, this.homeY, 2); if (this.t > 0.55 / fast) { this.state = 'idle'; this.t = 0; this.cool = (0.55 + Math.random() * 0.5) / fast; } break;
+      case 'recover': this.vx *= Math.pow(0.02, dt); if (this.fly) { if (this.t < 1.0) { this.vy *= Math.pow(0.01, dt); this.vx *= Math.pow(0.01, dt); } else hover(this.x, this.homeY, 2); } if (this.t > (this.fly ? 1.5 : 0.55) / fast) { this.state = 'idle'; this.t = 0; this.cool = (0.55 + Math.random() * 0.5) / fast; } break;
     }
     this.x = Math.max(this.arena.x0, Math.min(this.arena.x1, this.x));
   }
@@ -243,7 +243,7 @@ export class Boss extends Enemy {
     else if (a === 'thrust') { this.vx = this.face * 15; this.attackBox = front(3.4, 0.8); if (this.t > 0.26) this._rec(); }
     else if (a === 'sweep') { this.vx = this.face * 16; this.attackBox = front(2.6, 0.9); if (Math.random() < dt * 50) g.parts.dust(this.x - this.face, this.y, 1); if (this.t > 0.62 || this.hitWall || this.x <= this.arena.x0 + 0.1 || this.x >= this.arena.x1 - 0.1) this._rec(); }
     else if (a === 'leap') { if (this.onGround && this.t > 0.2) { g.fx.shake(0.35, 7); g.audio.play('slam'); g.spawnShock(this.x, this.y, 1, this.contact); g.spawnShock(this.x, this.y, -1, this.contact); g.parts.burst(this.x, this.y, 24, { c: [0.85, 0.85, 0.95], sp: 10 }); this._rec(); } else if (this.t > 2) this._rec(); }
-    else if (a === 'dive') { this.attackBox = { x0: this.x - R - 0.4, x1: this.x + R + 0.4, y0: this.y - 0.3, y1: this.y + this.h, dmg: this.contact }; if (this.t > 0.55 || this.y < 3.2) { this.vy = 6; this._rec(); } }
+    else if (a === 'dive') { this.attackBox = { x0: this.x - R - 0.4, x1: this.x + R + 0.4, y0: this.y - 0.3, y1: this.y + this.h, dmg: this.contact }; if (this.t > 0.55 || this.y < this.homeY - 2.6) { this.vy = 0; this.vx = 0; this._rec(); } }
     else { this.vx = 0; if (this.t > 0.35) this._rec(); }
   }
   _rec() { this.state = 'recover'; this.t = 0; this.attackBox = null; }
