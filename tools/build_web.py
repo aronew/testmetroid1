@@ -5,8 +5,6 @@ import base64, json, os, shutil, re
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); G = os.path.join(ROOT, 'game'); D = os.path.join(ROOT, 'dist')
 shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
 shutil.copytree(os.path.join(G, 'src'), os.path.join(D, 'src'))
-cfg = os.path.join(D, 'src', 'config.js'); c = open(cfg).read()   # the hosted copy opens with the painted art (?art=pixel or F2 for the pixel art)
-c = c.replace("export const PAINTED = _q.get('art') === 'painted';", "export const PAINTED = (_q.get('art') || 'painted') === 'painted';"); open(cfg, 'w').write(c)
 gfx = os.path.join(D, 'src', 'gfx.js'); s = open(gfx).read()
 s = s.replace("from '../vendor/three.module.min.js'", "from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'"); open(gfx, 'w').write(s)
 os.makedirs(os.path.join(D, 'data'))

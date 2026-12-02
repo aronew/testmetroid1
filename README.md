@@ -126,8 +126,8 @@ python3 tools/build_painted.py ../aronew/action-adventure         # painted Seek
 python3 tools/build_painted_packs.py ../aronew/action-adventure   # painted packs -> game/assets/painted/
 ```
 
-Open the game with `?art=painted` (F2 switches art in game). The hosted build (tools/build_web.py) opens painted by
-default; `?art=pixel` or F2 gives the pixel art. Zone -> pack: Mothroot/Thornveil = Ashen Root Ossuary, Lullhaven =
+Open the game with `?art=painted` (F2 switches art in game). This converts the existing painted packs; it is a comparison
+mode only (the hosted build opens in pixel art). Zone -> pack: Mothroot/Thornveil = Ashen Root Ossuary, Lullhaven =
 Amber Hive Catacombs, Glasswater = Drowned Bell Sanctum, Quartz Warrens/Reverie Crown = Amethyst Echo Grotto,
 Sorrowfen = Hollow Molt, Emberworks = Cinderheart Caldera, Galecrest/Vesper Cloister = Marrow Vault.
 Enemies, NPCs and objects are still the pixel sprites.
