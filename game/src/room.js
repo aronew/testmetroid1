@@ -112,7 +112,7 @@ export class Room {
         const nw = at(i - 1, j), ne = at(i, j), sw = at(i - 1, j - 1), se = at(i, j - 1);
         const m = (nw ? 1 : 0) | (ne ? 2 : 0) | (sw ? 4 : 0) | (se ? 8 : 0); if (!m) continue;
         if (skipRock && this.rock(i - 1, j) && this.rock(i, j) && this.rock(i - 1, j - 1) && this.rock(i, j - 1)) continue;
-        const v = ts.masks[m]; if (!v) continue; const [tx, ty] = v[(i * 7 + j * 13) % v.length];
+        const v = ts.masks[m]; if (!v) continue; const [tx, ty] = ts.parity ? v[(i & 1) + 2 * (((j % 2) + 2) % 2)] : v[(i * 7 + j * 13) % v.length];   // painted: art continues across tiles by parity
         const o = { color }; if (vcolFn) o.vcol = vcolFn(i, j);
         st.quad(tex, tx * T, ty * T, T, T, (i - 0.5) * TILE, (j - 0.5) * TILE, TILE, TILE, o);
       }
@@ -120,9 +120,10 @@ export class Room {
     const back = L.back.makeStatic();
     // soft contact shadow where open space meets rock, drawn as dithered bands over the parallax layers
     const ao = (x, y) => { const cx = x < 0 ? 0 : x >= W ? W - 1 : x, cy = y < 0 ? 0 : y >= H ? H - 1 : y; return Math.max(0, 0.6 - adist[cy * W + cx] * 0.21); };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (this.rock(x, y)) continue; const a = [ao4(x, y), ao4(x + 1, y), ao4(x + 1, y + 1), ao4(x, y + 1)]; if (a[0] + a[1] + a[2] + a[3] <= 0.01) continue; back.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, TILE, TILE, { color: [0.03, 0.035, 0.07], valpha: a, flash: -2 }); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (this.rock(x, y)) continue; const a = [ao4(x, y), ao4(x + 1, y), ao4(x + 1, y + 1), ao4(x, y + 1)]; if (a[0] + a[1] + a[2] + a[3] <= 0.01) continue; back.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, TILE, TILE, { color: [0.03, 0.035, 0.07], valpha: a, flash: biome.painted ? 0 : -2 }); }
     function ao4(i, j) { return (ao(i - 1, j - 1) + ao(i, j - 1) + ao(i, j) + ao(i - 1, j)) / 4; }
-    drawWang(back, bwAt, [0.3, 0.35, 0.52], (i, j) => { const f = (x, y) => { const a = adist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; return 1 - Math.min(0.45, a * 0.07); }; return [f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j)]; }, true);
+    // painted packs: the painted parallax already gives the depth behind the play space, so there is no recessed back wall
+    if (!biome.painted) drawWang(back, bwAt, [0.3, 0.35, 0.52], (i, j) => { const f = (x, y) => { const a = adist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; return 1 - Math.min(0.45, a * 0.07); }; return [f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j)]; }, true);
     const tiles = L.tiles.makeStatic();
     const RG = biome.art.gain;   // rock gain: the tilesets are painted dark, lift them so interiors keep readable texture
     // low-frequency brightness drift so long surfaces and walls never read as one uniform stripe
@@ -191,7 +192,7 @@ export class Room {
       // procedural tufts on most ledge tops; a short one sometimes in front of the feet
       if (R() < 0.62) backS.quad(dressTex, Math.floor(R() * 8) * 16, 0, 16, 8, x * TILE, y * TILE - 1, 16, 8, { color: jit([0.95, 0.95, 0.95]), flipX: R() < 0.5 });
       if (R() < 0.16) frontS.quad(dressTex, Math.floor(R() * 8) * 16, 4, 16, 4, x * TILE, y * TILE - 1, 16, 4, { color: [0.62, 0.62, 0.68], flipX: R() < 0.5 });
-      if (li.length && flat && !gateNear(x, y) && !objNear(x, y) && r < 0.05 && Math.abs(x - lastLight) > 13) {
+      if (li.some(p => p.name.endsWith('_a') || !biome.painted) && flat && !gateNear(x, y) && !objNear(x, y) && r < 0.05 && Math.abs(x - lastLight) > 13) {
         const p = li.find(p => p.name.endsWith('_a')) || li[0]; lastLight = x; place(backS, p, x + 0.5, y, { sink: 1 }); stF.x = x;
         this.lights.push({ x: x + 0.5, y: y + p.h / TILE - 0.5, r: 8.5, c: tint.accent, i: 0.95, flicker: R() * 10, glow: 1 });
       } else if (big.length && flat && r < 0.1 && !objNear(x, y) && Math.abs(x - stB.x) > 7) { const p = pickDiff(big, stB); stB.x = x; stF.x = x; place(backS, p, x + 0.5, y, { sink: 2, color: jit([0.74, 0.76, 0.86]), flip: R() < 0.5 }); }
@@ -217,14 +218,14 @@ export class Room {
     const roomPxW = W * TILE, roomPxH = H * TILE;
     const far = biome.layers.bg_far;
     if (far) {
-      const st = L.bg0.makeStatic(), iw = far.image.width, ih = far.image.height; const p = 0.12;
+      const st = L.bg0.makeStatic(), iw = far.image.width / (far.k || 1), ih = far.image.height / (far.k || 1); const p = 0.12;
       L.bg0.parallaxY = Math.min(p, (ih - VIEW_H - 4) / Math.max(1, roomPxH - VIEW_H)); L.bg0.parallax = p;
       const span = (roomPxW - VIEW_W) * p + VIEW_W + 8; let k = 0; for (let x = -4; x < span; x += iw) st.quad(far, 0, 0, iw, ih, x, -2, iw, ih, { flipX: (k++ & 1) === 1 }); st.finish();
     }
     // mid and near strips: one row per screen-height of travel, so two copies are never stacked in view.
     // The mid row is a flat fog-coloured silhouette, the near row keeps its texture but sits in shadow.
     const strip = (layer, t, p, yoff, o) => {
-      if (!t) return; const st = L[layer].makeStatic(), iw = t.image.width, ih = t.image.height; L[layer].parallax = p; L[layer].parallaxY = p * 0.6;
+      if (!t) return; const st = L[layer].makeStatic(), iw = t.image.width / (t.k || 1), ih = t.image.height / (t.k || 1); L[layer].parallax = p; L[layer].parallaxY = p * 0.6;
       const span = (roomPxW - VIEW_W) * p + VIEW_W + 8, vspan = (roomPxH - VIEW_H) * p * 0.6;
       const rows = Math.max(1, Math.round(vspan / 300) + 1), gap = rows > 1 ? Math.max(290, vspan / (rows - 1)) : 0;
       for (let ry = 0; ry < rows; ry++) { const y = yoff + ry * gap; const sh = (ry * 197 + (hashStr(this.id) % 211)) % iw; for (let x = -sh - 8; x < span; x += iw) st.quad(t, 0, 0, iw, ih, x, y, iw, ih, o); }
@@ -236,7 +237,7 @@ export class Room {
     // foreground: the bottom strip, plus sparse flat silhouettes of large props that slide past in front of the play plane
     const fgT = biome.layers.fg || biome.layers.bg_near; const FP = 1.35, fgCol = [fg0[0] * 0.22 + 0.01, fg0[1] * 0.22 + 0.01, fg0[2] * 0.26 + 0.02];
     { const st = L.fg.makeStatic(); L.fg.parallax = FP; L.fg.parallaxY = FP;
-      if (fgT) { const iw = fgT.image.width, ih = fgT.image.height; const span = (roomPxW - VIEW_W) * FP + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: fgCol }); }
+      if (fgT) { const iw = fgT.image.width / (fgT.k || 1), ih = fgT.image.height / (fgT.k || 1); const span = (roomPxW - VIEW_W) * FP + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: fgCol }); }
       st.finish(); }
 
     // ambient motes

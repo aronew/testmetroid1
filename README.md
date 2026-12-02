@@ -113,3 +113,21 @@ Open `game/painted/` from the local server. Keys 1-7 switch biome, M toggles the
 The terrain follows the Godot project's PaintedTerrain recipe: painted edge tiles around solid cells, black interiors,
 faded inner corners and the long platform prop for one-cell islands; rim and platform-surface positions are measured
 from each biome's art. Decoration is placed along rock edges with the kit's measured depth split.
+
+
+## Painted art in the main game (`?art=painted`)
+
+Your painted environment packs and the painted Bone Seeker, converted into the same pack format and world sizes as
+the pixel packs, so the game's own room builder dresses all 200 rooms with them (terrain, rock interior, edge
+dressing, props by kind, lamps, four parallax layers, lighting). Rendered at 6x the 320x180 world with smooth filtering.
+
+```
+python3 tools/build_painted.py ../aronew/action-adventure         # painted Seeker atlas (step 1 of the art test)
+python3 tools/build_painted_packs.py ../aronew/action-adventure   # painted packs -> game/assets/painted/
+```
+
+Open the game with `?art=painted` (F2 switches art in game). The hosted build (tools/build_web.py) opens painted by
+default; `?art=pixel` or F2 gives the pixel art. Zone -> pack: Mothroot/Thornveil = Ashen Root Ossuary, Lullhaven =
+Amber Hive Catacombs, Glasswater = Drowned Bell Sanctum, Quartz Warrens/Reverie Crown = Amethyst Echo Grotto,
+Sorrowfen = Hollow Molt, Emberworks = Cinderheart Caldera, Galecrest/Vesper Cloister = Marrow Vault.
+Enemies, NPCs and objects are still the pixel sprites.

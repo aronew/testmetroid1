@@ -1,6 +1,6 @@
 // The Seeker: kit-calibrated movement (run, variable jump, dash, wall jump, double jump, grapple)
 // and combat (3-hit combo, up/down/air slashes with pogo, charged heavy, bow, spell, heal).
-import { MOVE, HERO, NEEDLE, SOUL_MAX, SOUL_PER_HIT, SPELL_COST, HEAL_COST, TILE } from './config.js';
+import { MOVE, HERO, NEEDLE, SOUL_MAX, SOUL_PER_HIT, SPELL_COST, HEAL_COST, TILE, PAINTED } from './config.js';
 import { SOLID } from './room.js';
 
 const EPS = 0.001;
@@ -273,7 +273,7 @@ export class Player {
 
   // ------------------------------------------------------------ animation
   _play(name, frame = 0, speed = 1) { this.anim = name; this.frame = frame; this.animT = 0; this.animSpeed = speed; this.animDone = false; this.locked = true; }
-  spawnFx(name, x, y, o = {}) { this.fx.push({ name, x, y, t: 0, life: this.g.assets.anim(name).frames.length * 0.05, flip: o.flip ?? this.face < 0, follow: o.follow }); }
+  spawnFx(name, x, y, o = {}) { const a = this.g.assets.anim(name); if (!a) return; this.fx.push({ name, x, y, t: 0, life: a.frames.length * 0.05, flip: o.flip ?? this.face < 0, follow: o.follow }); }
   _anim(dt) {
     const A = this.g.assets; let want = null;
     const lockedAnims = this.atk || this.charging || this.bowT >= 0 || this.castT >= 0 || this.dead || this.hurtT > 0 || this.grap;
@@ -304,20 +304,23 @@ export class Player {
   draw(alpha) {
     const g = this.g, gfx = g.gfx, A = g.assets, L = gfx.layers, tex = A.seeker;
     const x = this.px + (this.x - this.px) * alpha, y = this.py + (this.y - this.py) * alpha;
-    const a = A.anim(this.anim); if (!a) return; const f = A.seekerFrame(this.anim, this.frame);
+    const a = A.anim(this.anim); if (!a) return; const f = A.seekerFrame(this.anim, this.frame); if (!f) return;
+    // painted frames are trimmed: each carries its atlas page and its own pivot
+    const piv = (fr, m) => fr && fr.ox !== undefined ? { ox: fr.ox, oy: fr.oy } : { ox: m.feet[0], oy: m.feet[1] };
     const blink = this.invul > 0 && !this.dead && Math.floor(this.invul * 16) % 2 === 0;
     // squash is shown as a whole-pixel sink on landing, never as fractional scaling (that resamples the pixel art)
     const sx = 1, sy = 1;
-    for (const t of this.trail) { const ta = A.anim(t.anim), tf = A.seekerFrame(t.anim, t.frame), k = 1 - t.t / 0.22; L.glow.sprite(tex, tf, t.x, t.y, { ox: ta.feet[0], oy: ta.feet[1], flipX: t.face < 0, color: [0.55, 0.75, 1.0], alpha: 0.35 * k, flash: -1 }); }
-    let rot = 0, o = { ox: a.feet[0], oy: a.feet[1], flipX: this.face < 0, scaleX: sx, scaleY: sy, alpha: blink ? 0.45 : 1, flash: this.flashT > 0 ? 0.45 : 0 };
+    for (const t of this.trail) { const ta = A.anim(t.anim), tf = A.seekerFrame(t.anim, t.frame), k = 1 - t.t / 0.22; if (!tf) continue; L.glow.sprite(tf.tex || tex, tf, t.x, t.y, { ...piv(tf, ta), flipX: t.face < 0, color: [0.55, 0.75, 1.0], alpha: 0.35 * k, flash: -1 }); }
+    let rot = 0, o = { ...piv(f, a), flipX: this.face < 0, scaleX: sx, scaleY: sy, alpha: blink ? 0.45 : 1, flash: this.flashT > 0 ? 0.45 : 0 };
     // slash / magic effect layers first, so the body always reads on top of its own effects
-    const fxName = this.anim + '_FX', fa = A.anim(fxName);
+    const fxName = this.anim + '_FX', fa0 = A.anim(fxName), fa = fa0 && fa0.frames ? fa0 : null;   // painted: _FX entries are hit boxes only
     if (fa && this.anim !== 'WallSlide') { const ff = A.seekerFrame(fxName, this.frame); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }
     else if (fa) { const ff = A.seekerFrame(fxName, this.frame); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }
-    L.ent.outlined(tex, f, x, y - (this.squash > 0.12 ? 1 / 16 : 0), o, [0.03, 0.03, 0.09], 0.9);
+    if (PAINTED) L.ent.sprite(f.tex, f, x, y, o);   // painted art has its own dark line work; a 1-world-px outline would be a thick band at HD
+    else L.ent.outlined(tex, f, x, y - (this.squash > 0.12 ? 1 / 16 : 0), o, [0.03, 0.03, 0.09], 0.9);
     gfx.light(x, y + 0.8, 2.4, [1, 1, 1], 0.75, false);
-    if (this.charging && this.frame >= 4) { const seq = this.chargeT > 0.62 ? [0, 2] : [3, 1, 3, 1, 0, 1]; const gi = seq[Math.floor(this.chargeT * (this.chargeT > 0.62 ? 24 : 12)) % seq.length]; const gm = A.anim('HeavyAttack_BladeGlow'), gf = A.seekerFrame('HeavyAttack_BladeGlow', gi); L.glow.sprite(tex, gf, x, y, { ox: gm.feet[0], oy: gm.feet[1], flipX: this.face < 0 }); gfx.light(x - this.face * 0.6, y + 1, 3.5, [1, 0.9, 0.7], 0.5 + (this.chargeT > 0.62 ? 0.5 : 0), false); }
-    for (const e of this.fx) { const m = A.anim(e.name), i = Math.min(m.frames.length - 1, Math.floor(e.t / 0.05)); const ef = A.seekerFrame(e.name, i); const ex = e.follow ? x : e.x, ey = e.follow ? y + (e.follow === true ? 0 : e.follow) : e.y; L.glow.sprite(tex, ef, ex, ey, { ox: m.feet[0], oy: m.feet[1], flipX: e.flip, alpha: 0.4 }); L.ent.sprite(tex, ef, ex, ey, { ox: m.feet[0], oy: m.feet[1], flipX: e.flip }); }
+    if (this.charging && this.frame >= 4 && A.anim('HeavyAttack_BladeGlow')) { const seq = this.chargeT > 0.62 ? [0, 2] : [3, 1, 3, 1, 0, 1]; const gi = seq[Math.floor(this.chargeT * (this.chargeT > 0.62 ? 24 : 12)) % seq.length]; const gm = A.anim('HeavyAttack_BladeGlow'), gf = A.seekerFrame('HeavyAttack_BladeGlow', gi); L.glow.sprite(tex, gf, x, y, { ox: gm.feet[0], oy: gm.feet[1], flipX: this.face < 0 }); gfx.light(x - this.face * 0.6, y + 1, 3.5, [1, 0.9, 0.7], 0.5 + (this.chargeT > 0.62 ? 0.5 : 0), false); }
+    for (const e of this.fx) { const m = A.anim(e.name), i = Math.min(m.frames.length - 1, Math.floor(e.t / 0.05)); const ef = A.seekerFrame(e.name, i); if (!ef) continue; const ex = e.follow ? x : e.x, ey = e.follow ? y + (e.follow === true ? 0 : e.follow) : e.y; L.glow.sprite(ef.tex || tex, ef, ex, ey, { ...piv(ef, m), flipX: e.flip, alpha: 0.4 }); L.ent.sprite(ef.tex || tex, ef, ex, ey, { ...piv(ef, m), flipX: e.flip }); }
     if (this.healT > 0) { const m = A.anim('VFX_Charge_Loop'), i = Math.floor(this.healT / 0.05) % m.frames.length; L.glow.sprite(tex, A.seekerFrame('VFX_Charge_Loop', i), x, y + 0.8, { ox: m.feet[0], oy: m.feet[1] }); gfx.light(x, y + 0.8, 4, [1, 0.95, 0.8], 0.6 + this.healT, false); }
     // grapple thread
     if (this.grap) { const h = this.grap.hook, hx = x + this.face * 0.45, hy = y + 1.1; const k = this.grap.phase === 0 ? Math.min(1, this.grap.t / 0.1) : 1; const ex = hx + (h.x - hx) * k, ey = hy + (h.y - hy) * k; g.drawLine(L.glow, hx, hy, ex, ey, [1, 0.92, 0.7], 1); g.drawLine(L.ent, hx, hy, ex, ey, [1, 0.98, 0.9], 1); }

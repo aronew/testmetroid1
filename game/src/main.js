@@ -1,6 +1,7 @@
 // Game: boots the renderer and assets, runs the fixed-step loop, owns the current room and everything
 // in it (objects from the kit's terrain data, enemies, shots, loot), room transitions, camera and save.
 import { TILE, VIEW_W, VIEW_H, STEP, MOVE, HAZARD_DAMAGE, COIN_VALUE, SOUL_MAX, BIOME_TINT, ABILITY_INFO } from './config.js';
+import { PAINTED } from './config.js';
 import { Gfx } from './gfx.js';
 import { Input } from './input.js';
 import { Assets, slug } from './assets.js';
@@ -34,7 +35,9 @@ class Game {
     await this.loadRoom(start, Q.get('gate') || (this.save.bench && this.save.bench.room === start && !Q.get('room') ? { x: this.save.bench.x, y: this.save.bench.y } : null));
     if (Q.has('x')) this.player.place(+Q.get('x'), +Q.get('y')), this.snapCam();
     this.state = Q.has('shot') || Q.has('room') ? 'play' : 'title'; this.hud.start(this.state === 'title'); if (Q.has('mute')) this.audio.muted = true;
-    addEventListener('keydown', e => { this.audio.unlock(); if (e.code === 'KeyN') this.audio.muted = !this.audio.muted; }, { passive: true }); addEventListener('pointerdown', () => this.audio.unlock(), { passive: true });
+    addEventListener('keydown', e => { this.audio.unlock(); if (e.code === 'KeyN') this.audio.muted = !this.audio.muted;
+      // F2: switch between the painted and the pixel art (reloads; the save keeps your place)
+      if (e.code === 'F2') { this.persist(); const q = new URLSearchParams(location.search); q.set('art', PAINTED ? 'pixel' : 'painted'); location.search = q.toString(); } }, { passive: true }); addEventListener('pointerdown', () => this.audio.unlock(), { passive: true });
     this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); window.game = this; document.body.classList.add('ready');
   }
   after(t, fn) { this.timers.push({ t, fn }); }
@@ -76,7 +79,7 @@ class Game {
     await this.spawnObjects(); this.snapCam();
     // environment from the kit's biome look
     const look = data.look, amb = hexRgb(look.ambient || '#888888'), k = (look.intensity || 0.8) * (room.dark ? 0.34 : 0.74), tint = room.tint, e = this.gfx.env;
-    e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08]; e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.8 : 1.15); e.bgTint = room.dark ? [0.5, 0.52, 0.62] : [0.98, 1.0, 1.08];
+    e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08].map(v => v * (PAINTED ? 1.3 : 1));   // painted art is drawn for full brightness e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.8 : 1.15); e.bgTint = room.dark ? [0.5, 0.52, 0.62] : [0.98, 1.0, 1.08];
     e.sat = Math.min(1.15, (look.saturation || 0.8) + 0.28); e.grade = look.gradeCurve || null; e.fgTint = [0.5, 0.5, 0.6]; e.vignette = room.dark ? 0.5 : 0.26; e.bloom = 0.8;
     this.audio.setBiome(data.biome, room.dark);
     const z = this.zoneOf(room.zone); if (z && prev && prev.zone !== room.zone) { this.hud.areaTitle(z.name, this.save.zoneSeen[z.id] ? '' : 'new region'); this.save.zoneSeen[z.id] = 1; }

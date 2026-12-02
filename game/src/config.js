@@ -2,6 +2,11 @@
 // Movement numbers are the room kit's decoded defaults (data/movement.json) so the generated
 // geometry (5-tile jumps, 7-tile gaps, 10 with dash) fits the character.
 export const TILE = 16;
+// ?art=painted: the painted biome packs and painted Seeker (assets/painted), drawn at HD x the 320x180 world resolution
+// with smooth filtering; the world, its rooms and every placement rule are unchanged. ?hd=N picks the scale (3-6).
+const _q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+export const PAINTED = _q.get('art') === 'painted';
+export const HD = PAINTED ? Math.max(3, Math.min(6, Math.round(+(_q.get('hd') || 6)))) : 1;
 export const VIEW_W = 320, VIEW_H = 180;
 export const VIEW_TW = VIEW_W / TILE, VIEW_TH = VIEW_H / TILE;
 export const STEP = 1 / 120;

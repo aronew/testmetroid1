@@ -2,7 +2,7 @@
 // lit world, shadow-casting lights, emissive glow, foreground), composited with fog, then bloomed,
 // graded and upscaled to the window.
 import * as THREE from '../vendor/three.module.min.js';
-import { TILE, VIEW_W, VIEW_H } from './config.js';
+import { TILE, VIEW_W, VIEW_H, PAINTED, HD } from './config.js';
 
 export { THREE };
 const RT_W = VIEW_W + 2, RT_H = VIEW_H + 2;   // 1px border so the upscale can scroll by sub-pixels
@@ -90,7 +90,7 @@ export class Layer {
   // sprite: frame {x,y,w,h} from an atlas, anchored at world tile position with a pixel pivot (from the frame's top-left)
   sprite(tex, f, wx, wy, o = {}) {
     const s = o.scale || 1, sx = o.scaleX || 1, sy = o.scaleY || 1, ox = o.ox ?? f.w / 2, oy = o.oy ?? f.h;
-    const px = Math.round(wx * TILE), py = Math.round(wy * TILE);
+    const px = HD > 1 ? wx * TILE : Math.round(wx * TILE), py = HD > 1 ? wy * TILE : Math.round(wy * TILE);   // sub-pixel at HD, whole pixels in pixel art
     const w = f.w * s * sx, h = f.h * s * sy;
     const left = o.flipX ? px - (f.w - ox) * s * sx : px - ox * s * sx;
     const bottom = py - (f.h - oy) * s * sy;
@@ -101,7 +101,7 @@ export class Layer {
   rect(x, y, w, h, color, alpha = 1, o = {}) { this.quad(WHITE, 0, 0, 1, 1, x, y, w, h, { ...o, color, alpha }); }
 }
 function writeQuad(q, tex, sx, sy, sw, sh, dx, dy, dw, dh, o) {
-  const i = q.alloc(), tw = tex.image.width, th = tex.image.height;
+  const i = q.alloc(), k = tex.k || 1, tw = tex.image.width / k, th = tex.image.height / k;   // k: texels per world px (painted art)
   let u0 = sx / tw, u1 = (sx + sw) / tw; const v0 = 1 - sy / th, v1 = 1 - (sy + sh) / th;
   if (o && o.flipX) { const t = u0; u0 = u1; u1 = t; }
   let va = v0, vb = v1; if (o && o.flipY) { va = v1; vb = v0; }
@@ -143,7 +143,7 @@ varying vec2 vWorld; varying vec2 vCenter; varying vec4 vCol; varying vec2 vPara
 float solidAt(vec2 p){ p = clamp(p, vec2(0.0), uGridSize - 1.0);
   return texture2D(uGrid, (floor(p) + 0.5) / uGridSize).r; }
 void main(){
-  vec2 w = (floor(vWorld * ${TILE}.0) + 0.5) / ${TILE}.0;       // snap to the pixel grid
+  vec2 w = (floor(vWorld * ${TILE * HD}.0) + 0.5) / ${TILE * HD}.0;       // snap to the (HD) pixel grid
   vec2 d = vCenter - w; float dist = length(d); float r = vParam.x;
   if (dist > r) discard;
   float att = 1.0 - dist / r; att = att * att * (3.0 - 2.0 * att); att = pow(att, 1.35);
@@ -160,8 +160,8 @@ uniform sampler2D tBg, tWorld, tLight, tGlow, tFg; uniform vec3 uBgTint, uFog, u
 uniform vec2 uCam; varying vec2 vUv;
 ${NOISE}
 void main(){
-  vec2 px = floor(vUv * vec2(${RT_W}.0, ${RT_H}.0));
-  vec2 wp = (px + uCam) / ${TILE}.0;
+  vec2 px = floor(vUv * vec2(${RT_W * HD}.0, ${RT_H * HD}.0));
+  vec2 wp = (px / ${HD}.0 + uCam) / ${TILE}.0;
   vec3 bg = texture2D(tBg, vUv).rgb * uBgTint;
   // drifting fog in front of the far layers
   float f1 = fbm(wp * vec2(0.09, 0.16) + vec2(uTime * 0.035, uTime * 0.01));
@@ -205,16 +205,16 @@ vec3 curve(vec3 c){ // piecewise-linear grade through (0,0) (.25,c25) (.5,c50) (
   return o; }
 vec3 samp(vec2 uv){
   // sharp-bilinear upscale of the low-res frame, shifted by the camera's sub-pixel remainder
-  vec2 t = uv * vec2(${VIEW_W}.0, ${VIEW_H}.0) + 1.0 + uSub;
-  vec2 scale = uOut / vec2(${VIEW_W}.0, ${VIEW_H}.0);
+  vec2 t = uv * vec2(${VIEW_W * HD}.0, ${VIEW_H * HD}.0) + ${HD}.0 + uSub * ${HD}.0;
+  vec2 scale = uOut / vec2(${VIEW_W * HD}.0, ${VIEW_H * HD}.0);
   vec2 ti = floor(t), tf = fract(t);
   vec2 f = clamp(tf * scale, 0.0, 0.5) + clamp((tf - 1.0) * scale + 0.5, 0.0, 0.5);
-  return texture2D(tScene, (ti + f) / vec2(${RT_W}.0, ${RT_H}.0)).rgb; }
+  return texture2D(tScene, (ti + f) / vec2(${RT_W * HD}.0, ${RT_H * HD}.0)).rgb; }
 void main(){
   vec2 uv = vUv; vec2 cc = uv - 0.5;
   vec3 c;
   if (uAberr > 0.0) { vec2 o = cc * uAberr; c = vec3(samp(uv + o).r, samp(uv).g, samp(uv - o).b); } else c = samp(uv);
-  vec2 buv = (uv * vec2(${VIEW_W}.0, ${VIEW_H}.0) + 1.0 + uSub) / vec2(${RT_W}.0, ${RT_H}.0);
+  vec2 buv = (uv * vec2(${VIEW_W * HD}.0, ${VIEW_H * HD}.0) + ${HD}.0 + uSub * ${HD}.0) / vec2(${RT_W * HD}.0, ${RT_H * HD}.0);
   vec3 bl = texture2D(tBloom, buv).rgb;
   c += min(bl, vec3(0.55)) * uBloom;
   float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, uSat);
@@ -247,8 +247,9 @@ export class Gfx {
       glow: L('glow', { add: true }), fg: L('fg', { parallax: 1.35 }), hud: L('hud', { parallax: 0 }),
     };
     this.bgList = ['bg0', 'bg1', 'bg2']; this.worldList = ['back', 'tiles', 'obj', 'ent', 'front'];
-    this.rtBg = rt(RT_W, RT_H); this.rtWorld = rt(RT_W, RT_H); this.rtLight = rt(RT_W, RT_H); this.rtGlow = rt(RT_W, RT_H); this.rtFg = rt(RT_W, RT_H);
-    this.rtComp = rt(RT_W, RT_H, true); this.rtB1 = rt(RT_W >> 1, RT_H >> 1, true); this.rtB2 = rt(RT_W >> 1, RT_H >> 1, true); this.rtB3 = rt(RT_W >> 2, RT_H >> 2, true); this.rtB4 = rt(RT_W >> 2, RT_H >> 2, true);
+    const PW = RT_W * HD, PH = RT_H * HD;   // physical target size; the cameras stay in world px
+    this.rtBg = rt(PW, PH, PAINTED); this.rtWorld = rt(PW, PH, PAINTED); this.rtLight = rt(PW, PH, PAINTED); this.rtGlow = rt(PW, PH, PAINTED); this.rtFg = rt(PW, PH, PAINTED);
+    this.rtComp = rt(PW, PH, true); this.rtB1 = rt(RT_W >> 1, RT_H >> 1, true); this.rtB2 = rt(RT_W >> 1, RT_H >> 1, true); this.rtB3 = rt(RT_W >> 2, RT_H >> 2, true); this.rtB4 = rt(RT_W >> 2, RT_H >> 2, true);
     // lights
     this.lightBuf = new QuadBuf({ aPos: 2, aCenter: 2, aCol: 4, aParam: 2 }, 64);
     this.gridTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); this.gridTex.needsUpdate = true;
@@ -259,7 +260,7 @@ export class Gfx {
     this.fsCam = new THREE.Camera();
     const V3 = (a, b, c) => new THREE.Vector3(a, b, c);
     this.compMat = fsMat(COMPOSITE_FS, { tBg: { value: this.rtBg.texture }, tWorld: { value: this.rtWorld.texture }, tLight: { value: this.rtLight.texture }, tGlow: { value: this.rtGlow.texture }, tFg: { value: this.rtFg.texture },
-      uBgTint: { value: V3(1, 1, 1) }, uFog: { value: V3(0.2, 0.25, 0.4) }, uAmbient: { value: V3(0.3, 0.3, 0.4) }, uFgTint: { value: V3(0.2, 0.2, 0.3) }, uFogAmt: { value: 0.3 }, uTime: { value: 0 }, uDark: { value: 0 }, uLightSteps: { value: 10 }, uCam: { value: new THREE.Vector2() } });
+      uBgTint: { value: V3(1, 1, 1) }, uFog: { value: V3(0.2, 0.25, 0.4) }, uAmbient: { value: V3(0.3, 0.3, 0.4) }, uFgTint: { value: V3(0.2, 0.2, 0.3) }, uFogAmt: { value: 0.3 }, uTime: { value: 0 }, uDark: { value: 0 }, uLightSteps: { value: PAINTED ? 48 : 10 }, uCam: { value: new THREE.Vector2() } });
     this.blurMat = fsMat(BLUR_FS, { tSrc: { value: null }, tAdd: { value: this.rtGlow.texture }, uDir: { value: new THREE.Vector2() }, uThresh: { value: 0 } });
     this.finalMat = fsMat(FINAL_FS, { tScene: { value: this.rtComp.texture }, tBloom: { value: this.rtB4.texture }, tGlow: { value: this.rtGlow.texture }, uSub: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2(VIEW_W, VIEW_H) },
       uTime: { value: 0 }, uSat: { value: 1 }, uBloom: { value: 0.9 }, uVig: { value: 0.45 }, uFlash: { value: 0 }, uFlashCol: { value: V3(1, 1, 1) }, uAberr: { value: 0 }, uFade: { value: 1 }, uHurt: { value: 0 },
@@ -278,6 +279,7 @@ export class Gfx {
   async loadTexture(url) {
     const tex = await new THREE.TextureLoader().loadAsync(url);
     tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.NoColorSpace; tex.premultiplyAlpha = false;
+    if (url.includes('/painted/')) { tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; }
     return tex;
   }
   canvasTexture(cv) { const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.NoColorSpace; return tex; }
@@ -300,8 +302,9 @@ export class Gfx {
   render(camX, camY, time) {
     const r = this.r, Ls = this.layers, e = this.env;
     for (const k in Ls) Ls[k].end(); this.lightBuf.flush();
-    const ix = Math.floor(camX), iy = Math.floor(camY), fx = camX - ix, fy = camY - iy;
-    const layerCam = L => { this._cam(Math.floor(ix * L.parallax + L.offX) - 1, Math.floor(iy * (L.parallaxY ?? L.parallax) + L.offY) - 1); };
+    const snap = v => Math.floor(v * HD) / HD;
+    const ix = snap(camX), iy = snap(camY), fx = camX - ix, fy = camY - iy;
+    const layerCam = L => { this._cam(snap(ix * L.parallax + L.offX) - 1, snap(iy * (L.parallaxY ?? L.parallax) + L.offY) - 1); };
     r.setClearColor(0x000000, 0);
     r.setRenderTarget(this.rtBg); r.setClearColor(0x05060a, 1); r.clear();
     for (const n of this.bgList) { layerCam(Ls[n]); r.render(Ls[n].scene, this.cam); }
