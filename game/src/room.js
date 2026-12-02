@@ -124,7 +124,7 @@ export class Room {
     const tiles = L.tiles.makeStatic();
     drawWang(tiles, (x, y) => this.rock(x, y), [1, 1, 1], (i, j) => [shade(i - 1, j - 1), shade(i, j - 1), shade(i, j), shade(i - 1, j)]);
     // deep rock: a large wrapping strata texture fades in over the repeating interior tile, darker with depth
-    const art = biome.art, SA = [0, 0, 0.55, 1, 1, 1, 1, 1], SB = [1, 1, 1, 0.96, 0.86, 0.76, 0.68, 0.62];
+    const art = biome.art, SA = [0, 0, 0.55, 1, 1, 1, 1, 1], SB = [1, 1, 1, 0.98, 0.92, 0.86, 0.8, 0.76];
     const sa = (x, y) => ramp(SA, dAt(x, y)), sb = (x, y) => ramp(SB, dAt(x, y));
     const s4 = (f, i, j) => Math.min(f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j));
     for (let y = -MG; y < H + MG; y++) for (let x = 0; x < W; x++) {
@@ -136,11 +136,25 @@ export class Room {
     const rim = art.rim;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (!this.rock(x, y)) continue;
-      if (this.cell(x - 1, y) === AIR && x > 0) tiles.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, 1, TILE, { color: rim, alpha: 0.32 });
-      if (this.cell(x + 1, y) === AIR && x < W - 1) tiles.quad(gfx.white, 0, 0, 1, 1, x * TILE + TILE - 1, y * TILE, 1, TILE, { color: rim, alpha: 0.22 });
-      if (this.cell(x, y - 1) === AIR && y > 0) tiles.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, TILE, 1, { color: rim, alpha: 0.14 });
+      if (this.cell(x - 1, y) === AIR && x > 0) tiles.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, 1, TILE, { color: rim, alpha: 0.2 });
+      if (this.cell(x + 1, y) === AIR && x < W - 1) tiles.quad(gfx.white, 0, 0, 1, 1, x * TILE + TILE - 1, y * TILE, 1, TILE, { color: rim, alpha: 0.14 });
+      if (this.cell(x, y - 1) === AIR && y > 0) tiles.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, TILE, 1, { color: rim, alpha: 0.1 });
     }
 
+    // ---- silhouette breakers: lumpy fringes under ledges and on walls, fillets in concave corners
+    const D = art.dress; this.glowDots = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (this.cells[y * W + x] !== AIR) continue; const up = this.rock(x, y + 1), dn = this.rock(x, y - 1), lf = this.rock(x - 1, y), rt = this.rock(x + 1, y);
+      if (up && R() < 0.86) tiles.quad(D, Math.floor(R() * 8) * 16, 40, 16, 8, x * TILE, (y + 1) * TILE - 8, 16, 8, { flipX: R() < 0.5 });
+      if (lf && R() < 0.55) tiles.quad(D, Math.floor(R() * 8) * 16, 48, 8, 16, x * TILE, y * TILE, 8, 16, {});
+      if (rt && R() < 0.55) tiles.quad(D, Math.floor(R() * 8) * 16, 48, 8, 16, x * TILE + 8, y * TILE, 8, 16, { flipX: true });
+      if (dn && lf && this.cell(x + 1, y) === AIR) tiles.quad(D, Math.floor(R() * 8) * 16, 64, 16, 16, x * TILE, y * TILE, 16, 16, {});
+      if (dn && rt && this.cell(x - 1, y) === AIR) tiles.quad(D, Math.floor(R() * 8) * 16, 64, 16, 16, x * TILE, y * TILE, 16, 16, { flipX: true });
+      if (up && lf && this.cell(x + 1, y) === AIR && R() < 0.8) tiles.quad(D, Math.floor(R() * 8) * 16, 64, 16, 16, x * TILE, y * TILE, 16, 16, { flipY: true, color: [0.7, 0.7, 0.76] });
+      if (up && rt && this.cell(x - 1, y) === AIR && R() < 0.8) tiles.quad(D, Math.floor(R() * 8) * 16, 64, 16, 16, x * TILE, y * TILE, 16, 16, { flipX: true, flipY: true, color: [0.7, 0.7, 0.76] });
+      // tiny emissive growths on rock faces
+      if (art.glowDots && (up || lf || rt) && R() < 0.035) this.glowDots.push({ x: x + (lf ? 0.12 : rt ? 0.88 : R()), y: y + (up ? 0.85 : R()), p: R() * 6.28, c: R() < 0.7 ? 1 : 0 });
+    }
     // ---- props along the rock edges (deterministic per room)
     const floors = [], ceils = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -205,11 +219,17 @@ export class Room {
       st.finish();
     };
     const fg0 = tint.fog; const sil = [fg0[0] * 0.5 + 0.02, fg0[1] * 0.5 + 0.02, fg0[2] * 0.5 + 0.03];
-    strip('bg1', biome.layers.bg_mid, 0.3, 22, { color: sil, flash: -1 });
-    strip('bg2', biome.layers.bg_near, 0.55, -30, { color: [0.3, 0.32, 0.42] });
-    // foreground silhouettes only along the very bottom and (flipped) top of the room
-    const fgT = biome.layers.fg || biome.layers.bg_near;
-    if (fgT) { const st = L.fg.makeStatic(), iw = fgT.image.width, ih = fgT.image.height, p = 1.35; L.fg.parallax = p; L.fg.parallaxY = p; const span = (roomPxW - VIEW_W) * p + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: [0.02, 0.02, 0.04] }); st.finish(); }
+    strip('bg1', biome.layers.bg_mid, 0.3, 14, { color: sil, flash: -5 });
+    strip('bg2', biome.layers.bg_near, 0.55, -34, { color: [0.3, 0.32, 0.42], flash: -4 });
+    // foreground: the bottom strip, plus sparse flat silhouettes of large props that slide past in front of the play plane
+    const fgT = biome.layers.fg || biome.layers.bg_near; const FP = 1.35, fgCol = [fg0[0] * 0.1, fg0[1] * 0.1, fg0[2] * 0.12 + 0.01];
+    { const st = L.fg.makeStatic(); L.fg.parallax = FP; L.fg.parallaxY = FP;
+      if (fgT) { const iw = fgT.image.width, ih = fgT.image.height; const span = (roomPxW - VIEW_W) * FP + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: fgCol }); }
+      const lp = (w, half) => half + (w - half) * FP; let lastF = -99;
+      for (const [x, y] of floors) { if (x - lastF < 26 || R() > 0.06 || !big.length || gateNear(x, y) || objNear(x, y)) continue; let room = 0; while (room < 9 && this.cell(x, y + room) === AIR) room++; if (room < 7) continue; lastF = x; const p = big[Math.floor(R() * big.length)]; st.quad(p.tex, 0, 0, p.w, p.h, Math.round(lp(x * TILE, VIEW_W / 2) - p.w / 2), Math.round(lp((y - 1.2) * TILE, VIEW_H / 2)), p.w, p.h, { flash: -1, color: fgCol, flipX: R() < 0.5 }); }
+      let lastFc = -99;
+      for (const [x, y] of ceils) { if (x - lastFc < 30 || R() > 0.05 || !ce.length) continue; let room = 0; while (room < 9 && this.cell(x, y - room) === AIR) room++; if (room < 8) continue; lastFc = x; const p = ce[Math.floor(R() * ce.length)]; st.quad(p.tex, 0, 0, p.w, p.h, Math.round(lp(x * TILE, VIEW_W / 2) - p.w / 2), Math.round(lp((y + 2.2) * TILE, VIEW_H / 2) - p.h), p.w, p.h, { flash: -1, color: fgCol, flipX: R() < 0.5 }); }
+      st.finish(); }
 
     // ambient motes
     const area = W * H; const nm = Math.min(260, Math.round(area / 22));

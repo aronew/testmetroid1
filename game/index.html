@@ -33,6 +33,8 @@
   #boss .bn { letter-spacing: calc(2 * var(--u)); text-transform: uppercase; margin-bottom: calc(2 * var(--u)); }
   #boss .bar { position: relative; height: calc(4 * var(--u)); background: #0a080e; box-shadow: 0 0 0 var(--u) #7d7058, 0 0 0 calc(2 * var(--u)) #0a080e; }
   #boss .bar i, #boss .bar b { position: absolute; left: 0; top: 0; bottom: 0; }
+  #boss .bar::before, #boss .bar::after { content: ''; position: absolute; top: calc(-2 * var(--u)); width: calc(4 * var(--u)); height: calc(8 * var(--u)); background: #d9a441; box-shadow: 0 0 0 var(--u) #1c141c, inset calc(1 * var(--u)) calc(1 * var(--u)) 0 #ffe9a8; z-index: 2; }
+  #boss .bar::before { left: calc(-5 * var(--u)); } #boss .bar::after { right: calc(-5 * var(--u)); }
   #boss .bar i { background: #b98a4a; } #boss .bar b { background: #efe8d2; box-shadow: inset 0 calc(-1 * var(--u)) 0 #b9b09a; }
   #dialog { left: calc(48 * var(--u)); right: calc(48 * var(--u)); bottom: calc(10 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); background: rgba(5,5,11,.92); box-shadow: 0 0 0 var(--u) #8d8166, 0 0 0 calc(2 * var(--u)) #08080e; }
   #dialog.show { opacity: 1; }

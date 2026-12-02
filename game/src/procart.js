@@ -73,15 +73,15 @@ export function makeProcArt(gfx) {
     }
     for (const [x, y] of [[19, 3], [20, 4], [19, 5], [20, 6], [21, 7], [20, 8]]) px(x, y, '#5a5568');
   });
-  out.hudSoul = mk(46, 36, px => {
-    const cx = 22.5, cy = 17.5;
-    for (let y = 0; y < 36; y++) for (let x = 0; x < 46; x++) {
+  out.hudSoul = mk(36, 28, px => {
+    const cx = 17.5, cy = 13.5;
+    for (let y = 0; y < 28; y++) for (let x = 0; x < 36; x++) {
       const d = Math.hypot(x - cx, y - cy), a = Math.atan2(cy - y, x - cx);
-      if (d <= 16.6 && d > 12.4) { const lit = Math.cos(a - 2.2); px(x, y, d > 15.7 || d < 13.2 ? '#1c141c' : lit > 0.55 ? '#ffe9a8' : lit > -0.1 ? '#d9a441' : lit > -0.6 ? '#a8742c' : '#73501f'); }
+      if (d <= 12.6 && d > 9.3) { const lit = Math.cos(a - 2.2); px(x, y, d > 11.8 || d < 10.1 ? '#1c141c' : lit > 0.55 ? '#ffe9a8' : lit > -0.1 ? '#d9a441' : lit > -0.6 ? '#a8742c' : '#73501f'); }
     }
-    for (let i = 0; i < 3; i++) for (const sdx of [-1, 1]) for (let k = 0; k < 6 - i; k++) { const x = Math.round(cx + sdx * (17 + k)), y = Math.round(cy - 3 + i * 3 - k * (0.5 - i * 0.12)); px(x, y, k === 5 - i ? '#fff3c4' : '#d9a441'); px(x, y + 1, '#73501f'); }
-    for (const [dx, dy, c] of [[0, -18, '#1c141c'], [-1, -17, '#c9f1ff'], [0, -17, '#ffffff'], [1, -17, '#8fd0e8'], [0, -16, '#5aa0c0'], [-1, -16, '#1c141c'], [1, -16, '#1c141c']]) px(Math.round(cx - 0.5) + dx, Math.round(cy - 0.5) + dy + 1, c);
-    px(15, 9, '#ffffff'); px(14, 10, '#ffffff'); px(13, 12, '#fff3c4');
+    for (let i = 0; i < 3; i++) for (const sdx of [-1, 1]) for (let k = 0; k < 5 - i; k++) { const x = Math.round(cx + sdx * (13 + k)), y = Math.round(cy - 2 + i * 2 - k * (0.6 - i * 0.15)); px(x, y, k === 4 - i ? '#fff3c4' : '#d9a441'); px(x, y + 1, '#73501f'); }
+    for (const [dx, dy, c] of [[0, -14, '#1c141c'], [-1, -13, '#c9f1ff'], [0, -13, '#ffffff'], [1, -13, '#8fd0e8'], [0, -12, '#5aa0c0']]) px(Math.round(cx - 0.5) + dx, Math.round(cy - 0.5) + dy + 1, c);
+    px(11, 7, '#ffffff'); px(10, 8, '#fff3c4');
   });
   out.hudRosary = mk(11, 11, px => { for (const [bx, by] of [[2, 2], [5, 5], [8, 8]]) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const d = Math.hypot(x, y); if (d <= 2.3) px(bx + x, by + y, d > 1.6 ? '#3a2410' : x + y < -1 ? '#ffe7a1' : x + y > 1 ? '#a8742c' : '#e0a94a'); } });
   return out;

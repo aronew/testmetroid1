@@ -167,7 +167,7 @@ export class Enemy {
     const tele = this.tele > 0 ? 0.35 + 0.35 * Math.sin(this.tele * 40) : 0;
     const col = this.art.fallback ? this.tint || [1.0, 1.1, 1.4] : (this.tintC || [1.35, 1.35, 1.42]);
     const sc = this.scale || 1; const sq = this.squash;
-    L.ent.sprite(this.art.tex, f, x, y - (this.fly ? 0 : 0.02), { ox: m.feet[0], oy: m.feet[1], flipX: flip, alpha: alphaV, flash: Math.max(flash, tele * 0.6), color: col, scale: sc, scaleX: 1 + sq, scaleY: 1 - sq });
+    L.ent.outlined(this.art.tex, f, x, y - (this.fly ? 0 : 0.02), { ox: m.feet[0], oy: m.feet[1], flipX: flip, alpha: alphaV, flash: Math.max(flash, tele * 0.6), color: col, scale: sc, scaleX: 1 + sq, scaleY: 1 - sq }, [0.16, 0.03, 0.06], 0.9);
     if (tele > 0) g.gfx.light(x, y + this.h / 2, 3, [1, 0.5, 0.35], tele, false);
   }
 }

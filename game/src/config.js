@@ -7,12 +7,12 @@ export const VIEW_TW = VIEW_W / TILE, VIEW_TH = VIEW_H / TILE;
 export const STEP = 1 / 120;
 
 export const MOVE = {
-  run: 8.25, gravity: 60, maxFall: 30,
+  run: 8.25, airRun: 7.55, djumpAir: 0.4, foot: 0.14, gravity: 60, maxFall: 30,
   jumpSpeed: 18.6, jumpHold: 0.16, jumpMinHold: 0.04,
   djumpSpeed: 18.6 * 1.1, djumpHold: 0.08,
   dashSpeed: 28, dashTime: 0.1, dashCooldown: 0.425,
   wjKick: 12, wjUp: 18.6, wjLock: 0.14, wallSlideMax: 5, wallSlideAccel: 24,
-  coyote: 0.085, buffer: 0.11,
+  coyote: 0.06, buffer: 0.11,
   pogoSpeed: 20, bounce: 12,
   grappleRange: 13, grappleSpeed: 34,
   hurtInvul: 1.1, hurtKnock: [9, 9], hurtLock: 0.28,
@@ -42,14 +42,14 @@ export const ABILITY_INFO = {
 
 export const BIOME_TINT = {
   // name: [bg tint, fog colour, fog amount, ambient boost, accent light colour]
-  cavern: { life: 'moths', fog: [0.20, 0.26, 0.42], fogAmt: 0.30, accent: [1.0, 0.78, 0.45], dust: [0.75, 0.8, 1.0] },
-  bellfort: { life: 'moths', fog: [0.42, 0.30, 0.22], fogAmt: 0.24, accent: [1.0, 0.72, 0.38], dust: [1.0, 0.85, 0.6] },
-  waterworks: { life: 'drips', fog: [0.12, 0.34, 0.42], fogAmt: 0.34, accent: [0.45, 0.95, 1.0], dust: [0.6, 0.95, 1.0] },
-  thicket: { life: 'leaves', fog: [0.14, 0.32, 0.20], fogAmt: 0.30, accent: [0.75, 1.0, 0.5], dust: [0.8, 1.0, 0.6] },
-  maze: { life: 'sparkle', fog: [0.34, 0.22, 0.44], fogAmt: 0.30, accent: [0.9, 0.6, 1.0], dust: [0.95, 0.75, 1.0] },
-  marsh: { life: 'spores', fog: [0.20, 0.30, 0.16], fogAmt: 0.40, accent: [0.7, 1.0, 0.45], dust: [0.75, 0.95, 0.5] },
-  foundry: { life: 'embers', fog: [0.45, 0.18, 0.10], fogAmt: 0.30, accent: [1.0, 0.5, 0.2], dust: [1.0, 0.6, 0.3] },
-  citadel: { life: 'candle', fog: [0.30, 0.28, 0.40], fogAmt: 0.26, accent: [1.0, 0.86, 0.55], dust: [1.0, 0.95, 0.8] },
-  summit: { life: 'snow', fog: [0.50, 0.60, 0.75], fogAmt: 0.34, accent: [0.85, 0.95, 1.0], dust: [1.0, 1.0, 1.0] },
-  dream: { life: 'sparkle', fog: [0.50, 0.38, 0.60], fogAmt: 0.34, accent: [1.0, 0.8, 0.95], dust: [1.0, 0.85, 1.0] },
+  cavern: { accent2: [0.55, 0.95, 0.9], life: 'moths', fog: [0.20, 0.26, 0.42], fogAmt: 0.30, accent: [1.0, 0.78, 0.45], dust: [0.75, 0.8, 1.0] },
+  bellfort: { accent2: [1.0, 0.55, 0.75], life: 'moths', fog: [0.42, 0.30, 0.22], fogAmt: 0.24, accent: [1.0, 0.72, 0.38], dust: [1.0, 0.85, 0.6] },
+  waterworks: { accent2: [1.0, 0.8, 0.5], life: 'drips', fog: [0.12, 0.34, 0.42], fogAmt: 0.34, accent: [0.45, 0.95, 1.0], dust: [0.6, 0.95, 1.0] },
+  thicket: { accent2: [1.0, 0.6, 0.45], life: 'leaves', fog: [0.14, 0.32, 0.20], fogAmt: 0.30, accent: [0.75, 1.0, 0.5], dust: [0.8, 1.0, 0.6] },
+  maze: { accent2: [0.5, 0.9, 1.0], life: 'sparkle', fog: [0.34, 0.22, 0.44], fogAmt: 0.30, accent: [0.9, 0.6, 1.0], dust: [0.95, 0.75, 1.0] },
+  marsh: { accent2: [1.0, 0.75, 0.4], life: 'spores', fog: [0.20, 0.30, 0.16], fogAmt: 0.40, accent: [0.7, 1.0, 0.45], dust: [0.75, 0.95, 0.5] },
+  foundry: { accent2: [0.5, 0.85, 1.0], life: 'embers', fog: [0.45, 0.18, 0.10], fogAmt: 0.30, accent: [1.0, 0.5, 0.2], dust: [1.0, 0.6, 0.3] },
+  citadel: { accent2: [0.75, 0.6, 1.0], life: 'candle', fog: [0.30, 0.28, 0.40], fogAmt: 0.26, accent: [1.0, 0.86, 0.55], dust: [1.0, 0.95, 0.8] },
+  summit: { accent2: [1.0, 0.82, 0.55], life: 'snow', fog: [0.50, 0.60, 0.75], fogAmt: 0.34, accent: [0.85, 0.95, 1.0], dust: [1.0, 1.0, 1.0] },
+  dream: { accent2: [0.6, 0.95, 1.0], life: 'sparkle', fog: [0.50, 0.38, 0.60], fogAmt: 0.34, accent: [1.0, 0.8, 0.95], dust: [1.0, 0.85, 1.0] },
 };

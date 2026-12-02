@@ -41,12 +41,16 @@ export class Player {
   }
   _moveY(dy) {
     const r = this.g.room; this.y += dy; const hw = this.w / 2; let hit = 0;
-    const x0 = Math.floor(this.x - hw + EPS), x1 = Math.floor(this.x + hw - EPS);
-    if (dy < 0) { const ty = Math.floor(this.y); for (let tx = x0; tx <= x1; tx++) if (r.solid(tx, ty)) { this.y = ty + 1; hit = -1; break; } }
+    const x0 = Math.floor(this.x - hw + EPS), x1 = Math.floor(this.x + hw - EPS), f0 = Math.floor(this.x - MOVE.foot), f1 = Math.floor(this.x + MOVE.foot);
+    if (dy < 0) { const ty = Math.floor(this.y); for (let tx = f0; tx <= f1; tx++) if (r.solid(tx, ty)) { this.y = ty + 1; hit = -1; break; } }
     else if (dy > 0) { const ty = Math.floor(this.y + this.h); for (let tx = x0; tx <= x1; tx++) if (r.solid(tx, ty)) { this.y = ty - this.h - EPS; hit = 1; break; } }
     return hit;
   }
-  _grounded() { const r = this.g.room, hw = this.w / 2, ty = Math.floor(this.y - 0.02); for (let tx = Math.floor(this.x - hw + EPS); tx <= Math.floor(this.x + hw - EPS); tx++) if (r.solid(tx, ty)) return true; return false; }
+  _grounded() { const r = this.g.room, ty = Math.floor(this.y - 0.02); for (let tx = Math.floor(this.x - MOVE.foot); tx <= Math.floor(this.x + MOVE.foot); tx++) if (r.solid(tx, ty)) return true; return false; }
+  // the body is wider than the feet: if it ends up overlapping a ledge corner, slide it out sideways
+  _depen() { const r = this.g.room, hw = this.w / 2, y0 = Math.floor(this.y + EPS), y1 = Math.floor(this.y + this.h - EPS), tl = Math.floor(this.x - hw), tr = Math.floor(this.x + hw); let L = false, Rr = false;
+    for (let ty = y0; ty <= y1; ty++) { if (r.solid(tl, ty)) L = true; if (r.solid(tr, ty)) Rr = true; }
+    if (L && !Rr) this.x = tl + 1 + hw + EPS; else if (Rr && !L) this.x = tr - hw - EPS; }
   _wallSide() {
     // returns -1/1 if a clingable wall face touches that side at mid-body height
     const r = this.g.room, hw = this.w / 2; const cy = Math.floor(this.y + this.h * 0.55), cy2 = Math.floor(this.y + this.h * 0.15);
@@ -79,7 +83,7 @@ export class Player {
     const busy = this.bowT >= 0 || this.castT >= 0 || this.healT > 0;
     // ---- dash
     if (ctrl && this.has('dash') && I.buffered('dash') && this.dashCd <= 0 && this.dashT <= 0 && (this.onGround || this.canDash) && !busy) {
-      I.consume('dash'); this.dashT = M.dashTime; this.dashCd = M.dashCooldown; this.dashDir = this.wall ? -this.wall : (ax || this.face); this.face = this.dashDir;
+      I.consume('dash'); this.dashT = M.dashTime; this.dashCd = M.dashCooldown; this.dashVy = Math.min(this.vy, 6); this.dashDir = this.wall ? -this.wall : (ax || this.face); this.face = this.dashDir;
       if (!this.onGround) this.canDash = false; this.atk = null; this.charging = false; this.jumping = false;
       g.audio.play('dash'); this.spawnFx('VFX_Dust_Dash', this.x, this.y, { flip: this.dashDir < 0 }); g.fx.shake(0.06, 1.5);
     }
@@ -87,14 +91,15 @@ export class Player {
       this.dashT -= dt; this.vx = this.dashDir * M.dashSpeed; this.vy = 0;
       if (((this.dashT * 120) | 0) % 2 === 0) this.trail.push({ x: this.x, y: this.y, anim: 'Dash', frame: this.frame, face: this.face, t: 0 });
       if (this._moveX(this.vx * dt)) this.dashT = 0;
-      if (this.dashT <= 0) this.vx = this.dashDir * M.run;
+      if (this.dashT <= 0) { this.vx = this.dashDir * (this.onGround ? M.run : M.airRun); this.vy = this.onGround ? 0 : (this.dashVy || 0); }
       // jump out of a dash keeps the momentum
       if (ctrl && I.buffered('jump') && (this.onGround || this.coyote > 0)) { this.dashT = 0; this._jump(); }
       this._anim(dt); this._afterMove(dt); return;
     }
 
     // ---- horizontal
-    let target = ax * M.run; const atkLock = this.atk && this.onGround && !this.atk.def.dir;
+    if (this.onGround || this.wall) this.djSlow = false;
+    let target = ax * (this.onGround ? M.run : this.djSlow ? M.airRun * M.djumpAir : M.airRun); const atkLock = this.atk && this.onGround && !this.atk.def.dir;
     if (atkLock || busy) target = 0;
     if (this.charging && this.onGround) target = ax * M.run * 0.35;
     if (this.wjLock > 0) { this.wjLock -= dt; target = this.wjDir * M.wjKick; }
@@ -106,7 +111,7 @@ export class Player {
     if (ctrl && I.buffered('jump', M.buffer) && !busy) {
       if (this.onGround || this.coyote > 0) { this._jump(); }
       else if (this.wall) { I.consume('jump'); this.vy = M.wjUp; this.jumpHold = M.jumpHold * 0.55; this.jumpT = 0; this.jumping = true; this.wjDir = -this.wall; this.wjLock = M.wjLock; this.vx = this.wjDir * M.wjKick; this.face = this.wjDir; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; g.audio.play('jump'); g.parts.burst(this.x + this.wall * 0.3, this.y + 0.6, 5, { c: [0.8, 0.8, 0.9], sp: 3 }); }
-      else if (this.airJumps > 0) { I.consume('jump'); this.airJumps--; this.vy = M.djumpSpeed; this.jumpHold = M.djumpHold; this.jumpT = 0; this.jumping = true; this.djT = 0; this.atk = null; g.audio.play('djump'); this.spawnFx('VFX_AirJump_Ring', this.x, this.y); this._play('DoubleJump'); g.parts.burst(this.x, this.y, 8, { c: [1, 0.9, 0.7], sp: 4, glow: true }); }
+      else if (this.airJumps > 0) { I.consume('jump'); this.airJumps--; this.vy = M.djumpSpeed; this.jumpHold = M.djumpHold; this.jumpT = 0; this.jumping = true; this.djSlow = true; this.vx *= M.djumpAir; this.djT = 0; this.atk = null; g.audio.play('djump'); this.spawnFx('VFX_AirJump_Ring', this.x, this.y); this._play('DoubleJump'); g.parts.burst(this.x, this.y, 8, { c: [1, 0.9, 0.7], sp: 4, glow: true }); }
     }
     if (this.jumping) {
       if (this.jumpHold > 0 && (I.down.jump || this.jumpT < M.jumpMinHold)) { this.jumpHold -= dt; this.jumpT += dt; }
@@ -122,7 +127,7 @@ export class Player {
     if (this.atk) this._attackStep(dt);
 
     const hx = this._moveX(this.vx * dt); if (hx) this.vx = 0;
-    const hy = this._moveY(this.vy * dt);
+    const hy = this._moveY(this.vy * dt); this._depen();
     if (hy > 0) { this.vy = Math.min(this.vy, 0); this.jumping = false; this.jumpHold = 0; }
     if (hy < 0) this.vy = 0;
     this._anim(dt); this._afterMove(dt);
@@ -214,10 +219,10 @@ export class Player {
   // called by game when a melee hit lands
   onHit(a, target) {
     const g = this.g, def = a.def; this.save.soul = Math.min(SOUL_MAX, this.save.soul + SOUL_PER_HIT); g.hud.pulse('soul');
-    if (def.dir === 'down') { this.vy = MOVE.pogoSpeed; this.jumping = false; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; }
+    if (def.dir === 'down') { this.djSlow = false; this.vy = MOVE.pogoSpeed; this.jumping = false; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; }
     else if (def.dir !== 'up') { this.vx = -this.face * (this.onGround ? 4.5 : 3); }
   }
-  pogo() { this.vy = MOVE.pogoSpeed; this.jumping = false; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; }
+  pogo() { this.djSlow = false; this.vy = MOVE.pogoSpeed; this.jumping = false; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; }
 
   _findHook(ax, ay) {
     const hooks = this.g.hooks; let best = null, bs = 1e9; const cx = this.x, cy = this.y + this.h * 0.6;
@@ -233,7 +238,7 @@ export class Player {
     if (d < 0.8 || G.t > 1.2) {
       // fling past the ring with the momentum of the pull
       const k = d > 0.01 ? 1 / d : 0; this.vx = (G.vx || dx * k * M.grappleSpeed) * 0.42; this.vy = Math.max(13, (G.vy || 0) * 0.5 + 9);
-      this.grap = null; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; this.jumping = false; this.wjLock = 0.16; this.wjDir = Math.sign(this.vx) || this.face; this.wjKickOverride = Math.abs(this.vx);
+      this.grap = null; this.djSlow = false; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; this.jumping = false; this.wjLock = 0.16; this.wjDir = Math.sign(this.vx) || this.face; this.wjKickOverride = Math.abs(this.vx);
       g.parts.burst(h.x, h.y, 10, { c: [1, 0.9, 0.6], sp: 5, glow: true }); return;
     }
     const sp = M.grappleSpeed; G.vx = dx / d * sp; G.vy = dy / d * sp; this.vx = G.vx; this.vy = G.vy;
@@ -290,7 +295,7 @@ export class Player {
     const sx = 1 + this.squash * 0.6, sy = 1 - this.squash * 0.6;
     for (const t of this.trail) { const ta = A.anim(t.anim), tf = A.seekerFrame(t.anim, t.frame), k = 1 - t.t / 0.22; L.glow.sprite(tex, tf, t.x, t.y, { ox: ta.feet[0], oy: ta.feet[1], flipX: t.face < 0, color: [0.55, 0.75, 1.0], alpha: 0.35 * k, flash: -1 }); }
     let rot = 0, o = { ox: a.feet[0], oy: a.feet[1], flipX: this.face < 0, scaleX: sx, scaleY: sy, alpha: blink ? 0.45 : 1, flash: this.flashT > 0 ? 0.9 : 0 };
-    L.ent.sprite(tex, f, x, y, o);
+    L.ent.outlined(tex, f, x, y, o, [0.03, 0.03, 0.09], 0.9);
     // slash / magic effect layers drawn as light
     const fxName = this.anim + '_FX', fa = A.anim(fxName);
     if (fa && this.anim !== 'WallSlide') { const ff = A.seekerFrame(fxName, this.frame); L.glow.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0, alpha: 0.3 }); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }

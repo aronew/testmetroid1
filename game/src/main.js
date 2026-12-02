@@ -47,7 +47,7 @@ class Game {
 
   // ------------------------------------------------------------------ rooms
   async loadRoom(id, entry, opts = {}) {
-    const data = await (await fetch(`data/rooms/${id}.json`)).json(); const prev = this.room;
+    const data = typeof id === 'object' ? id : await (await fetch(`data/rooms/${id}.json`)).json(); const prev = this.room; id = data.id;
     this.parts.clear(); this.enemies = []; this.objs = []; this.hooks = []; this.shots = []; this.projs = []; this.loot = []; this.shocks = []; this.rains = []; this.arena = null; this.bossRef = null; this.hud.boss(null);
     const room = new Room(data, this); await room.build(); this.room = room; this.timers = this.timers.filter(t => t.keep);
     const p = this.player; p.atk = null; p.grap = null; p.dashT = 0; p.trail = []; p.fx = [];
@@ -318,6 +318,8 @@ class Game {
     for (const l of room.lights) if (vis(l.x, l.y, 10)) { const fl = 0.9 + 0.1 * Math.sin(t * 7 + l.flicker) + 0.05 * Math.sin(t * 23 + l.flicker * 3); gfx.light(l.x, l.y, l.r, l.c, l.i * fl, true); L.glow.quad(A.glow, 0, 0, 64, 64, l.x * TILE - 20, l.y * TILE - 20, 40, 40, { color: l.c, alpha: 0.5 * fl });
       if (tint.life === 'moths') for (let k = 0; k < 3; k++) { const ph = l.flicker * (k + 1.7), w = 1.1 + k * 0.37, rr = 0.9 + k * 0.55 + Math.sin(t * 0.9 + ph) * 0.3; const mx = l.x + Math.cos(t * w + ph) * rr, my = l.y + Math.sin(t * w * 1.3 + ph) * rr * 0.6 + Math.sin(t * 5 + ph) * 0.08; const flap = Math.sin(t * 28 + ph) > 0; L.ent.rect(Math.round(mx * TILE), Math.round(my * TILE), 1, 1, [1, 0.93, 0.7]); L.ent.rect(Math.round(mx * TILE) - 1, Math.round(my * TILE) + (flap ? 1 : 0), 1, 1, [0.85, 0.75, 0.55]); L.ent.rect(Math.round(mx * TILE) + 1, Math.round(my * TILE) + (flap ? 1 : 0), 1, 1, [0.85, 0.75, 0.55]); L.glow.quad(A.glow, 0, 0, 64, 64, mx * TILE - 4, my * TILE - 4, 9, 9, { color: [1, 0.85, 0.5], alpha: 0.5 }); } }
     for (const s of room.shafts) if (vis(s.x, s.y - s.h / 2, 8)) L.glow.quad(A.shaft, 0, 0, 64, 128, (s.x - s.w / 2) * TILE, (s.y - s.h) * TILE, s.w * TILE, s.h * TILE, { color: [acc[0] * 0.5 + 0.3, acc[1] * 0.5 + 0.3, acc[2] * 0.5 + 0.4], alpha: 0.10 + 0.03 * Math.sin(t * 0.7 + s.x) });
+    // emissive growths on rock faces
+    const a2 = tint.accent2 || acc; for (const d of room.glowDots || []) { if (!vis(d.x, d.y, 3)) continue; const k = 0.6 + 0.4 * Math.sin(t * 1.7 + d.p), col = d.c ? a2 : acc; L.ent.rect(Math.round(d.x * TILE), Math.round(d.y * TILE), 1, 1, col); L.ent.rect(Math.round(d.x * TILE) + 1, Math.round(d.y * TILE) - 1, 1, 1, col, 0.7); L.glow.quad(A.glow, 0, 0, 64, 64, d.x * TILE - 5, d.y * TILE - 5, 11, 11, { color: col, alpha: 0.55 * k }); gfx.light(d.x, d.y, 2.6, col, 0.5 * k, false); }
     // ambient motes
     for (const m of room.motes) { const x = m.x + Math.sin(t * 0.3 * m.s + m.p) * 1.5, y = (m.y + t * 0.25 * m.s) % room.h; if (!vis(x, y, 0)) continue; if (room.solid(Math.floor(x), Math.floor(y))) continue; const a = (0.25 + 0.35 * Math.sin(t * 1.3 + m.p * 5)) * (0.5 + m.z * 0.5); if (a <= 0.05) continue; L.glow.quad(A.px, 0, 0, 1, 1, Math.round(x * TILE), Math.round(y * TILE), m.z > 0.8 ? 2 : 1, m.z > 0.8 ? 2 : 1, { color: tint.dust, alpha: a }); }
     // hazards

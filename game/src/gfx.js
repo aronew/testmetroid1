@@ -35,12 +35,14 @@ varying vec2 vUv; varying vec4 vCol; varying float vFx;
 void main(){ vUv=aUv; vCol=aCol; vFx=aFx; gl_Position = projectionMatrix * vec4(aPos, 0.0, 1.0); }`;
 const SPRITE_FS = `
 uniform sampler2D map; varying vec2 vUv; varying vec4 vCol; varying float vFx;
+float b4(vec2 p){ vec2 q = floor(mod(p, 4.0)); return fract((q.x * 2.0 + q.y * 3.0 + mod(q.x, 2.0) * mod(q.y, 2.0) * 5.0) * 0.1875 + 0.03125); }
 void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.004) discard;
   vec3 c = t.rgb * vCol.rgb; c = mix(c, vec3(1.0), clamp(vFx, 0.0, 1.0));
   // vFx < 0 : silhouette (flat colour, keeps alpha);  vFx < -1.5 : flat colour with ordered-dither alpha bands
   float a = t.a * vCol.a;
-  if (vFx < 0.0 && vFx > -2.5) c = vCol.rgb;      // -3 : textured, with banded alpha
-  if (vFx < -1.5) { a = floor(a * 5.0 + 0.5) / 5.0; if (a <= 0.0) discard; }
+  if (vFx < 0.0 && vFx > -2.5) c = vCol.rgb;      // -3 : textured, with banded alpha;  -4 / -5 : textured / flat, top edge feathered with dither
+  if (vFx < -3.5) { if (vFx < -4.5) c = vCol.rgb; float f = clamp((1.0 - vUv.y) / 0.34, 0.0, 1.0); if (f < b4(gl_FragCoord.xy) * 0.999 + 0.001) discard; }
+  else if (vFx < -1.5) { a = floor(a * 5.0 + 0.5) / 5.0; if (a <= 0.0) discard; }
   gl_FragColor = vec4(c, a); }`;
 
 function spriteMaterial(tex, add) {
@@ -94,12 +96,15 @@ export class Layer {
     const bottom = py - (f.h - oy) * s * sy;
     this.quad(tex, f.x, f.y, f.w, f.h, left, bottom, w, h, o);
   }
+  // sprite with a 1px silhouette outline so gameplay characters always separate from the scene
+  outlined(tex, f, wx, wy, o, oc, oa = 0.85) { const d = 1 / TILE, q = { ...o, flash: -1, color: oc, alpha: (o.alpha ?? 1) * oa }; this.sprite(tex, f, wx + d, wy, q); this.sprite(tex, f, wx - d, wy, q); this.sprite(tex, f, wx, wy + d, q); this.sprite(tex, f, wx, wy - d, q); this.sprite(tex, f, wx, wy, o); }
   rect(x, y, w, h, color, alpha = 1, o = {}) { this.quad(WHITE, 0, 0, 1, 1, x, y, w, h, { ...o, color, alpha }); }
 }
 function writeQuad(q, tex, sx, sy, sw, sh, dx, dy, dw, dh, o) {
   const i = q.alloc(), tw = tex.image.width, th = tex.image.height;
   let u0 = sx / tw, u1 = (sx + sw) / tw; const v0 = 1 - sy / th, v1 = 1 - (sy + sh) / th;
   if (o && o.flipX) { const t = u0; u0 = u1; u1 = t; }
+  let va = v0, vb = v1; if (o && o.flipY) { va = v1; vb = v0; }
   const P = q.arr.aPos, U = q.arr.aUv, C = q.arr.aCol, F = q.arr.aFx, p = i * 8;
   let x0 = dx, y0 = dy, x1 = dx + dw, y1 = dy + dh;
   if (o && o.rot) {
@@ -107,7 +112,7 @@ function writeQuad(q, tex, sx, sy, sw, sh, dx, dy, dw, dh, o) {
     const R = (x, y, k) => { const ax = x - cx, ay = y - cy; P[p + k] = cx + ax * c - ay * s; P[p + k + 1] = cy + ax * s + ay * c; };
     R(x0, y0, 0); R(x1, y0, 2); R(x1, y1, 4); R(x0, y1, 6);
   } else { P[p] = x0; P[p + 1] = y0; P[p + 2] = x1; P[p + 3] = y0; P[p + 4] = x1; P[p + 5] = y1; P[p + 6] = x0; P[p + 7] = y1; }
-  U[p] = u0; U[p + 1] = v1; U[p + 2] = u1; U[p + 3] = v1; U[p + 4] = u1; U[p + 5] = v0; U[p + 6] = u0; U[p + 7] = v0;
+  U[p] = u0; U[p + 1] = vb; U[p + 2] = u1; U[p + 3] = vb; U[p + 4] = u1; U[p + 5] = va; U[p + 6] = u0; U[p + 7] = va;
   const col = (o && o.color) || ONE, a = o && o.alpha !== undefined ? o.alpha : 1, fx = (o && o.flash) || 0;
   const cv = o && o.vcol, av = o && o.valpha;   // optional per-vertex brightness / alpha [bl, br, tr, tl]
   for (let k = 0; k < 4; k++) { const m = cv ? cv[k] : 1; C[i * 16 + k * 4] = col[0] * m; C[i * 16 + k * 4 + 1] = col[1] * m; C[i * 16 + k * 4 + 2] = col[2] * m; C[i * 16 + k * 4 + 3] = av ? av[k] * a : a; F[i * 4 + k] = fx; }
@@ -162,6 +167,7 @@ void main(){
   float f1 = fbm(wp * vec2(0.09, 0.16) + vec2(uTime * 0.035, uTime * 0.01));
   float f2 = fbm(wp * vec2(0.21, 0.30) - vec2(uTime * 0.05, 0.0) + 31.0);
   float fog = clamp((f1 * 0.75 + f2 * 0.45 - 0.28) * 1.6, 0.0, 1.0);
+  fog = floor(fog * 6.0 + bayer(px)) / 6.0;
   bg = mix(bg, uFog, clamp(uFogAmt * (0.95 + 0.7 * fog), 0.0, 0.85));
   vec4 w = texture2D(tWorld, vUv);
   vec3 L = texture2D(tLight, vUv).rgb;
