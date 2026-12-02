@@ -60,7 +60,7 @@ class Game {
       if (g.dir === 'left') { p.face = 1; p.vx = MOVE.run; } else if (g.dir === 'right') { p.face = -1; p.vx = -MOVE.run; }
       else if (g.dir === 'bot') { p.vy = 34; p.jumping = false; p.onGround = false; if (keepV) p.vx = keepV.vx; this.autoWalk = null; }
       else if (g.dir === 'top') { p.vy = -6; }
-      if (g.dir === 'left' || g.dir === 'right') this.autoWalk = { dir: g.dir === 'left' ? 1 : -1, t: 0.22 };
+      if (g.dir === 'left' || g.dir === 'right') this.autoWalk = { dir: g.dir === 'left' ? 1 : -1, t: 0.1 };
     }
     this.save.visited[id] = 1; this.save.room = id;
     await this.spawnObjects(); this.snapCam();
@@ -86,6 +86,9 @@ class Game {
       else if (o.k === 'boss') { if (!f['boss:' + room.id]) { const def = W.bosses[o.name] || { name: o.name, hp: o.hp, contact: 2, phases: 2 }; const art = await A.loadEnemy(o.name); const b = new Boss(this, { ...def, tier: (this.zoneOf(room.zone) || {}).tier || 0 }, o.x + 0.5, o.y, art, slug(o.name)); this.enemies.push(b); this.bossRef = b; } }
       else if (o.k === 'enemy') { if (this.arena) continue; const def = W.roster[o.name] || { name: o.name, hp: o.hp, contact: 1, shellShards: 2, rosaries: [0, 0, 0], ai: 'walker' }; const art = await A.loadEnemy(o.name); const e = new Enemy(this, def, o.x + 0.5, o.y + (o.mode === 'air' ? 0 : 0), art, { mode: o.mode }); this.enemies.push(e); }
     }
+    // nothing may ambush the doorway: enemies standing near the entry point are walked back along their floor and start calm
+    const p0 = this.player;
+    for (const e of this.enemies) { if (e.boss) continue; e.cool = Math.max(e.cool, 1.2); if (Math.hypot(e.x - p0.x, e.y - p0.y) > 9) continue; const dir = e.x >= p0.x ? 1 : -1; let x = e.x; for (let i = 0; i < 12 && Math.abs(x - p0.x) < 10; i++) { const nx = x + dir; if (room.solid(Math.floor(nx), Math.floor(e.y + 0.3)) || (!e.fly && !room.solid(Math.floor(nx), Math.floor(e.y - 0.6)))) break; x = nx; } e.x = e.homeX = x; e.dir = dir; }
     for (const g of d.gates) if (g.dir === 'door') this.objs.push({ k: 'door', x: g.x + 0.5, y: g.y, r: 1.3, gate: g });
     // boss grant (ability handed over when the zone boss falls)
     const z = W.zones.find(z => z.id === room.zone); this.bossGrant = null;
@@ -185,7 +188,7 @@ class Game {
     return any;
   }
   hitFx(x, y, dir, big) {
-    this.parts.sparks(x, y, dir, big ? 14 : 8); this.parts.burst(x, y, big ? 10 : 5, { c: [1, 1, 1], sp: 6, glow: true, life: 0.3 });
+    this.parts.sparks(x, y, dir, big ? 12 : 7); this.parts.burst(x, y, big ? 6 : 3, { c: [1, 1, 1], sp: 6, glow: true, life: 0.25 });
     this.popups.push({ k: 'slash', x, y, t: 0, rot: (Math.random() - 0.5) * 1.2 + (dir < 0 ? Math.PI : 0), s: big ? 1.5 : 1 });
   }
   spawnShot(kind, x, y, dir) { const big = kind === 'big'; this.shots.push({ kind, x, y, vx: dir * (kind === 'arrow' ? 30 : 22), vy: 0, dir, t: 0, life: 1.6, dmg: kind === 'arrow' ? 0.7 : 2.2, pierce: kind !== 'arrow' ? 3 : 0, hit: new Set() }); const A = this.assets; this.player.spawnFx(kind === 'arrow' ? 'VFX_Shot_Arrow_Release' : 'VFX_Shot_Basic_Muzzle', x, y, { flip: dir < 0 }); }
@@ -240,7 +243,8 @@ class Game {
     let hz = null; for (const h of room.hazards) { const b = h.box; if (cx >= b[0] - 1 && cx <= b[2] + 1 && cy >= b[1] - 1 && cy <= b[3] + 1) { hz = h; break; } }
     const dmg = HAZARD_DAMAGE[(hz && hz.type) || 'SPIKES'] || 1; const was = p.invul; p.invul = 0; p.hurt(dmg, p.x - p.face); if (p.dead) return;
     this.respawning = true; this.fadeTo = 0; p.control = false; p.vx = 0;
-    let m = hz && hz.marker ? { x: hz.marker[0] + 0.5, y: hz.marker[1] } : null; if (!m || room.solid(Math.floor(m.x), Math.floor(m.y)) || Math.hypot(m.x - p.safe.x, m.y - p.safe.y) > 14) m = p.safe;
+    // respawn on the last safe footing the player actually stood on (never across the hazard); the kit's marker is the fallback
+    let m = p.safe; if (!m || room.solid(Math.floor(m.x), Math.floor(m.y + 0.2)) || room.hazardAt(Math.floor(m.x), Math.floor(m.y + 0.2))) m = hz && hz.marker ? { x: hz.marker[0] + 0.5, y: hz.marker[1] } : p.safe;
     this.after(0.42, () => { p.place(m.x, m.y + 0.01); p.hurtT = 0; p.invul = 1.2; p.control = true; this.snapCam(); this.fadeTo = 1; this.respawning = false; });
   }
   onPlayerDeath() {
@@ -348,7 +352,7 @@ class Game {
     for (const q of this.projs) { if (!vis(q.x, q.y)) continue; const cc = q.kind === 'spit' ? [0.65, 1, 0.35] : acc; const r = q.kind === 'wave' ? 5 : 4; const ang = Math.atan2(q.vy, q.vx); L.ent.quad(P.orb, 0, 0, 16, 16, q.x * TILE - 8, q.y * TILE - 8, 16, 16, { color: cc, rot: ang }); L.glow.quad(A.glow, 0, 0, 64, 64, q.x * TILE - 12, q.y * TILE - 12, 24, 24, { color: cc, alpha: 0.8 }); gfx.light(q.x, q.y, 3.5, cc, 0.7, false); }
     for (const s of this.shocks) { const k = 1 - s.t / s.life; L.ent.quad(P.shock, 0, 0, 16, 24, Math.round(s.x * TILE - 8), Math.round(s.y * TILE), 16, Math.round(24 * (0.5 + k * 0.5)), { flipX: s.dir < 0, alpha: Math.min(1, k * 2) }); L.glow.quad(A.glow, 0, 0, 64, 64, s.x * TILE - 14, s.y * TILE - 6, 28, 28, { color: [0.9, 0.9, 1], alpha: 0.5 * k }); }
     for (const r of this.rains) { const fy = this._floorAt(r.x); if (r.t < 0.55) { const k = Math.max(0, r.t + 0.3); L.glow.quad(A.px, 0, 0, 1, 1, r.x * TILE - 1, fy * TILE, 2, (r.y - fy) * TILE, { color: [1, 0.3, 0.3], alpha: 0.25 + 0.3 * Math.abs(Math.sin(k * 18)) }); L.glow.quad(A.glow, 0, 0, 64, 64, r.x * TILE - 12, fy * TILE - 6, 24, 12, { color: [1, 0.4, 0.3], alpha: 0.6 }); } else if (r.cy !== undefined) { L.ent.quad(P.spear, 0, 0, 8, 32, r.x * TILE - 4, r.cy * TILE - 6, 8, 32, { color: acc }); L.glow.quad(P.spear, 0, 0, 8, 32, r.x * TILE - 4, r.cy * TILE - 6, 8, 32, { color: acc }); gfx.light(r.x, r.cy, 4, acc, 0.8, false); } }
-    for (const q of this.popups) { const k = q.t / 0.18; if (k < 1) { const sz = (26 + 20 * k) * q.s; L.glow.quad(A.slashTex, 0, 0, 64, 64, q.x * TILE - sz / 2, q.y * TILE - sz / 2, sz, sz, { alpha: 1 - k, rot: q.rot, color: [1, 0.96, 0.9] }); L.glow.quad(A.glow, 0, 0, 64, 64, q.x * TILE - sz * 0.6, q.y * TILE - sz * 0.6, sz * 1.2, sz * 1.2, { alpha: 0.45 * (1 - k) }); gfx.light(q.x, q.y, 5, [1, 0.95, 0.85], 1 - k, false); } }
+    for (const q of this.popups) { const k = q.t / 0.18; if (k < 1) { const sz = (22 + 16 * k) * q.s; L.glow.quad(A.slashTex, 0, 0, 64, 64, q.x * TILE - sz / 2, q.y * TILE - sz / 2, sz, sz, { alpha: 0.6 * (1 - k), rot: q.rot, color: [1, 0.96, 0.9] }); L.glow.quad(A.glow, 0, 0, 64, 64, q.x * TILE - sz * 0.6, q.y * TILE - sz * 0.6, sz * 1.2, sz * 1.2, { alpha: 0.22 * (1 - k) }); gfx.light(q.x, q.y, 4, [1, 0.95, 0.85], 0.35 * (1 - k), false); } }
     if (this.debugDraw) { for (let y = Math.floor(vy0); y <= vy1; y++) for (let x = Math.floor(vx0); x <= vx1; x++) if (room.solid(x, y)) L.ent.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2, [1, 0, 0], 0.25); L.ent.rect(p.x * TILE - 1, p.y * TILE - 1, 3, 3, [0, 1, 0]); for (const e of this.enemies) { L.ent.rect(e.x * TILE - 1, e.y * TILE - 1, 3, 3, [1, 1, 0]); L.ent.rect((e.x - e.w / 2) * TILE, e.y * TILE, e.w * TILE, e.h * TILE, [1, 1, 0], 0.3); } L.ent.rect((p.x - p.w / 2) * TILE, p.y * TILE, p.w * TILE, p.h * TILE, [0, 1, 0], 0.3); }
     this.parts.draw(); this.hud.draw();
     const f = gfx.fx; f.flash = this.flashT > 0 ? Math.min(0.85, this.flashT / (this.flashD || 1) * 0.8) : 0; f.fade = this.fade; f.hurt = this.hurtV * 0.9; f.aberr = this.aberr + (p.dead ? 0.004 : 0);

@@ -175,13 +175,13 @@ void main(){
   float lum = max(L.r, max(L.g, L.b));
   float q = (floor(lum * uLightSteps + 0.5 + (bayer(px) - 0.5) * 0.3) / uLightSteps);
   L *= lum > 0.0001 ? q / lum : 0.0;
-  vec3 lit = w.rgb * min(uAmbient + L, vec3(1.18));
+  vec3 lit = w.rgb * min(uAmbient + L, vec3(1.04));
   vec3 c = mix(bg, lit, w.a);
   // light scatters in the fog of open space
   c += L * uFog * (1.0 - w.a) * (0.10 + 0.22 * fog);
   // thin near fog over everything
   c = mix(c, uFog, uFogAmt * 0.16 * f2 * (1.0 - 0.6 * w.a));
-  vec4 g = texture2D(tGlow, vUv); c += g.rgb;
+  vec4 g = texture2D(tGlow, vUv); c += min(g.rgb, vec3(0.75));
   vec4 fg = texture2D(tFg, vUv); c = mix(c, fg.rgb * uFgTint, fg.a);
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -190,7 +190,7 @@ uniform sampler2D tSrc, tAdd; uniform vec2 uDir; uniform float uThresh; varying 
 void main(){ vec3 s = vec3(0.0);
   float wgt[5]; wgt[0]=0.227; wgt[1]=0.194; wgt[2]=0.121; wgt[3]=0.054; wgt[4]=0.016;
   for (int i=-4;i<=4;i++){ int a = i<0?-i:i; vec3 c = texture2D(tSrc, vUv + uDir*float(i)).rgb;
-    if (uThresh > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uThresh, uThresh + 0.25, l); c += texture2D(tAdd, vUv + uDir*float(i)).rgb * 0.9; }
+    if (uThresh > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uThresh, uThresh + 0.25, l); c += min(texture2D(tAdd, vUv + uDir*float(i)).rgb, vec3(1.0)) * 0.7; }
     s += c * wgt[a]; }
   gl_FragColor = vec4(s, 1.0); }`;
 const FINAL_FS = `

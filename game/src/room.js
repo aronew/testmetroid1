@@ -68,9 +68,11 @@ export class Room {
     let best = null, bestA = 1e9;
     for (const c of this.cams) { const [x0, y0, x1, y1] = c.b; if (px >= x0 && px <= x1 + 1 && py >= y0 - 1 && py <= y1 + 1) { const a = (x1 - x0) * (y1 - y0); if (a < bestA) { bestA = a; best = c; } } }
     if (best) {
-      const [a, b, c2, d] = best.cam;
+      // the kit's boxes clamp the centre of a 30.6 x 17.2 tile screen; convert to this game's view size
+      const KX = 15.3 - hw, KY = 8.6 - hh; let [a, b, c2, d] = best.cam;
+      if (a !== null) a -= KX; if (c2 !== null) c2 += KX; if (b !== null) b -= KY; if (d !== null) d += KY;
       if (a !== null) lim[0] = Math.max(lim[0], Math.min(a, lim[2])); if (c2 !== null) lim[2] = Math.min(lim[2], Math.max(c2, lim[0]));
-      if (b !== null) lim[1] = Math.max(lim[1], Math.min(b - 1.5, lim[3])); if (d !== null) lim[3] = Math.min(lim[3], Math.max(d + 1.5, lim[1]));
+      if (b !== null) lim[1] = Math.max(lim[1], Math.min(b, lim[3])); if (d !== null) lim[3] = Math.min(lim[3], Math.max(d, lim[1]));
     }
     return lim;
   }

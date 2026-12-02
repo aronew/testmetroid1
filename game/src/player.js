@@ -308,7 +308,7 @@ export class Player {
     // hero light
     const hl = g.room.look, hc = hexRgb(hl.heroLight || '#d6d6d6');
     gfx.light(x, y + 0.9, g.room.dark ? 9.5 : 8, hc, (hl.heroLightAlpha || 0.6) * (g.room.dark ? 1.1 : 0.6), true);
-    if (this.atk && this.atk.def.hit.includes(this.frame)) gfx.light(x + this.face * 1.6, y + 0.9, 5.5, [0.9, 0.85, 1], 0.9, false);
+    if (this.atk && this.atk.def.hit.includes(this.frame)) gfx.light(x + this.face * 1.6, y + 0.9, 5, [0.9, 0.85, 1], 0.3, false);
   }
 }
 export function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }

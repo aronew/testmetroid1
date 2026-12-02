@@ -72,7 +72,7 @@ export class Enemy {
         const sp = { walker: 3.6, shield: 2.0, knight: 3.0, brute: 1.7 }[this.ai] * T, reach = { walker: 1.9, shield: 1.6, knight: 3.0, brute: 3.2 }[this.ai] + this.w / 2;
         const wind = { walker: 0.34, shield: 0.4, knight: 0.42, brute: 0.7 }[this.ai] / (1 + this.tier * 0.04);
         if (this.state === 'idle') {
-          if (this.sees(9)) { this.state = 'chase'; this.t = 0; if (!this.alerted) { this.alerted = true; this.squash = -0.2; g.audio.play('alert'); } }
+          if (this.cool <= 0 && this.sees(9)) { this.state = 'chase'; this.t = 0; if (!this.alerted) { this.alerted = true; this.squash = -0.2; g.audio.play('alert'); } }
           else { if (this.onGround && (this.wallAhead(this.dir) || this.ledgeAhead(this.dir))) this.dir *= -1; this.vx = this.dir * sp * 0.4; this.face = this.dir; this.setAnim('move'); }
         } else if (this.state === 'chase') {
           this.face = sgn; const blocked = this.onGround && (this.ledgeAhead(sgn) || this.wallAhead(sgn));
@@ -125,7 +125,7 @@ export class Enemy {
         if (this.state === 'idle') {
           const tx = this.homeX + Math.sin(this.t * 0.7) * 2.5, ty = this.homeY + Math.sin(this.t * 1.9) * 0.7;
           this.vx += ((tx - this.x) * 2 - this.vx) * Math.min(1, dt * 3); this.vy += ((ty - this.y) * 2 - this.vy) * Math.min(1, dt * 3); this.face = this.vx >= 0 ? 1 : -1; this.setAnim('move');
-          if (this.sees(9, 7)) { this.state = 'chase'; this.t = 0; }
+          if (this.cool <= 0 && this.sees(9, 7)) { this.state = 'chase'; this.t = 0; }
         } else if (this.state === 'chase') {
           const tx = p.x - sgn * 3.2, ty = p.y + 3.4 + Math.sin(this.t * 3) * 0.5; const ex = tx - this.x, ey = ty - this.y, d = Math.hypot(ex, ey) || 1, sp = 4.6 * T;
           this.vx += (ex / d * sp - this.vx) * Math.min(1, dt * 4); this.vy += (ey / d * sp - this.vy) * Math.min(1, dt * 4); this.face = sgn; this.setAnim('move');
@@ -145,7 +145,7 @@ export class Enemy {
     if (this.ai === 'shield' && src && src.def && !src.def.dir && Math.sign(g.player.x - this.x) === this.face && this.state !== 'recover' && this.state !== 'strike') {
       g.audio.play('clang'); g.parts.sparks(this.x + this.face * this.w / 2, this.cy, -dirX, 6, [1, 0.9, 0.6]); this.kbx = dirX * 3; g.player.vx = -g.player.face * 9; g.fx.hitstop(0.05); this.invul = 0.15; return 'block';
     }
-    this.hp -= dmg; this.invul = ENEMY_INVUL; this.flash = 0.13; this.squash = 0.18;
+    this.hp -= dmg; this.invul = ENEMY_INVUL; this.flash = 0.1; this.squash = 0.18;
     this.kbx = dirX * kb * (this.heavy || this.boss ? 0.25 : 1); if (!this.fly && !this.heavy && !this.boss && kb > 6) this.vy = Math.max(this.vy, 3);
     if (this.state === 'wind' && !this.heavy && !this.boss) { this.state = this.ai === 'flyer' ? 'chase' : 'idle'; this.stun = 0.18; this.cool = 0.4; }
     if (this.hp <= 0) this.die(dirX, silent);
@@ -162,10 +162,10 @@ export class Enemy {
     const m = this.art.meta, a = m.anims[this.anim] || m.anims.idle; const x = this.px + (this.x - this.px) * alpha, y = this.py + (this.y - this.py) * alpha;
     let i = Math.floor(this.animT * a.fps); i = a.loop ? i % a.n : Math.min(a.n - 1, i);
     const f = { x: i * m.w, y: a.row * m.h, w: m.w, h: m.h }; const flip = (m.facing === 'left') === (this.face > 0);
-    let alphaV = 1, flash = this.flash > 0 ? (this.boss ? 0.55 : 0.85) : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
+    let alphaV = 1, flash = this.flash > 0 ? (this.boss ? 0.28 : 0.38) : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
     if (this.spawnT > 0) { alphaV = 1 - this.spawnT / 0.6; flash = 0.8; }
     const tele = this.tele > 0 ? 0.35 + 0.35 * Math.sin(this.tele * 40) : 0;
-    const col = this.art.fallback ? this.tint || [1.0, 1.1, 1.4] : (this.tintC || [1.35, 1.35, 1.42]);
+    const col = this.art.fallback ? this.tint || [1.0, 1.1, 1.4] : (this.tintC || [1.25, 1.25, 1.3]);
     const sc = this.scale || 1; const sq = this.squash;
     L.ent.outlined(this.art.tex, f, x, y - (this.fly ? 0 : 0.02), { ox: m.feet[0], oy: m.feet[1], flipX: flip, alpha: alphaV, flash: Math.max(flash, tele * 0.6), color: col, scale: sc, scaleX: 1 + sq, scaleY: 1 - sq }, [0.16, 0.03, 0.06], 0.9);
     if (tele > 0) g.gfx.light(x, y + this.h / 2, 3, [1, 0.5, 0.35], tele, false);
