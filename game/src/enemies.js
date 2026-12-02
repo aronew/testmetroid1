@@ -191,7 +191,7 @@ export class Boss extends Enemy {
   constructor(game, def, x, y, art, slug) {
     super(game, { ...def, ai: 'boss' }, x, y, art, {}); this.boss = true; this.slug = slug; this.kit = BOSS_KIT[slug] || BOSS_KIT['husk-shepherd']; this.fly = !!this.kit.fly;
     const m = art ? art.meta : null; if (m) { this.w = m.body[0] * 0.42 / TILE; this.h = m.body[1] * 0.8 / TILE; }
-    this.phases = def.phases || 2; this.phase = 1; this.state = 'sleep'; this.heavy = true; this.stagger = 0; this.staggerMax = def.hp * 0.14; this.last = null; this.homeY = y + (this.fly ? 4.5 : 0); if (this.fly) this.y = this.homeY;
+    this.phases = def.phases || 2; this.phase = 1; this.state = 'sleep'; this.heavy = true; this.stagger = 0; this.staggerMax = def.hp * 0.14; this.last = null; this.homeY = y + (this.fly ? 3.4 : 0); if (this.fly) this.y = this.homeY;
     this.arena = { x0: 3, x1: game.room.w - 3 };
   }
   wake() { if (this.state !== 'sleep') return; this.state = 'intro'; this.t = 0; this.g.audio.play('roar'); this.g.fx.shake(0.9, 5); this.setAnim('attack3'); }

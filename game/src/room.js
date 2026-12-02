@@ -124,7 +124,7 @@ export class Room {
     function ao4(i, j) { return (ao(i - 1, j - 1) + ao(i, j - 1) + ao(i, j) + ao(i - 1, j)) / 4; }
     drawWang(back, bwAt, [0.3, 0.35, 0.52], (i, j) => { const f = (x, y) => { const a = adist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; return 1 - Math.min(0.45, a * 0.07); }; return [f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j)]; }, true);
     const tiles = L.tiles.makeStatic();
-    const RG = 1.55;   // rock gain: the tilesets are painted dark, lift them so interiors keep readable texture
+    const RG = biome.art.gain;   // rock gain: the tilesets are painted dark, lift them so interiors keep readable texture
     drawWang(tiles, (x, y) => this.rock(x, y), [RG, RG, RG * 1.04], (i, j) => [shade(i - 1, j - 1), shade(i, j - 1), shade(i, j), shade(i - 1, j)]);
     // deep rock: a large wrapping strata texture fades in over the repeating interior tile, darker with depth
     const art = biome.art, SA = [0, 0, 0.55, 1, 1, 1, 1, 1], SB = [1, 1, 1, 0.98, 0.92, 0.86, 0.8, 0.76];
@@ -133,7 +133,7 @@ export class Room {
     for (let y = -MG; y < H + MG; y++) for (let x = 0; x < W; x++) {
       if (dAt(x, y) < 0.5) continue; const a = [s4(sa, x, y), s4(sa, x + 1, y), s4(sa, x + 1, y + 1), s4(sa, x, y + 1)]; if (a[0] + a[1] + a[2] + a[3] <= 0) continue;
       const u = (x * TILE) % 128, v = (((H - 1 - y) * TILE) % 128 + 128) % 128;
-      tiles.quad(art.strata, u, v, TILE, TILE, x * TILE, y * TILE, TILE, TILE, { valpha: a, color: [1.3, 1.3, 1.36], vcol: [s4(sb, x, y), s4(sb, x + 1, y), s4(sb, x + 1, y + 1), s4(sb, x, y + 1)], flash: -3 });
+      tiles.quad(art.strata, u, v, TILE, TILE, x * TILE, y * TILE, TILE, TILE, { valpha: a, color: [RG * 0.84, RG * 0.84, RG * 0.88], vcol: [s4(sb, x, y), s4(sb, x + 1, y), s4(sb, x + 1, y + 1), s4(sb, x, y + 1)], flash: -3 });
     }
     // rim light on walls and undersides so the collidable silhouette always separates from the backdrop
     const rim = art.rim;

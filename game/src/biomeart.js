@@ -9,7 +9,7 @@ const STYLE = {
   marsh: { fill: 'strata', dress: 'grass', vein: [120, 130, 70] }, maze: { fill: 'strata', dress: 'crystal', vein: [240, 150, 235] },
   summit: { fill: 'strata', dress: 'snow', vein: [170, 215, 245] }, bellfort: { fill: 'masonry', dress: 'dry', course: 8 },
   waterworks: { fill: 'masonry', dress: 'grass', course: 8 }, foundry: { fill: 'masonry', dress: 'soot', course: 16, rivets: true },
-  citadel: { fill: 'masonry', dress: 'dry', course: 16 }, dream: { fill: 'masonry', dress: 'crystal', course: 16, vein: [255, 200, 240] },
+  citadel: { fill: 'masonry', dress: 'dry', course: 16 }, dream: { fill: 'masonry', dress: 'crystal', course: 16, vein: [255, 200, 240], gain: 0.92 },
 };
 
 export function makeBiomeArt(gfx, biome, seed = 1) {
@@ -96,5 +96,7 @@ export function makeBiomeArt(gfx, biome, seed = 1) {
       for (let y = -h; y <= h; y++) for (let x = -w; x <= w; x++) { const d = (x * x) / (w * w) + (y * y) / (h * h) + (hashN(v * 613 + x * 29 + y * 11) - 0.5) * 0.18; if (d > 1) continue; const edge = d > 0.72; px(v * 16 + cx + x, cy + y, edge ? (y < 0 ? capM : bodyD) : y < -h * 0.3 ? (x < 0 ? capL : capM) : y > h * 0.4 ? bodyD : body); }
     }
   });
-  return { strata, dress, rim: mix(top.light, [255, 255, 255], 0.2).map(v => v / 255), kind, glowDots: kind === 'crystal' || biome.requested === 'cavern' || biome.requested === 'marsh' || biome.requested === 'thicket' };
+  // rock gain: lift dark tilesets, leave bright ones alone, so every biome's interior lands near the same value
+  const lum = c => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; const gain = st.gain ?? Math.max(1.0, Math.min(1.6, 0.26 / Math.max(0.05, lum(inner.all))));
+  return { gain, strata, dress, rim: mix(top.light, [255, 255, 255], 0.2).map(v => v / 255), kind, glowDots: kind === 'crystal' || biome.requested === 'cavern' || biome.requested === 'marsh' || biome.requested === 'thicket' };
 }
