@@ -61,27 +61,28 @@ export function makeProcArt(gfx) {
     }
   });
   // HUD: bone mask (full / empty), soul vessel frame, rosary icon
-  const maskShape = (x, y) => { const nx = Math.abs((x - 6) / 6.3), ny = (y - 6) / 7.2; return Math.pow(nx, 2.4) + (ny < 0 ? Math.pow(-ny, 2.4) : Math.pow(ny, 1.7) * (1 + nx * 0.9)) <= 1; };
-  const eye = (x, y) => Math.pow((x - 3.6) / 1.5, 2) + Math.pow((y - 6.3) / 2.1, 2) <= 1 || Math.pow((x - 8.4) / 1.5, 2) + Math.pow((y - 6.3) / 2.1, 2) <= 1;
-  out.hudMask = mk(26, 15, px => {
-    for (let v = 0; v < 2; v++) for (let y = 0; y < 15; y++) for (let x = 0; x < 13; x++) {
+  const MW = 10, MH = 12, mcx = (MW - 1) / 2;
+  const maskShape = (x, y) => { const nx = Math.abs((x - mcx) / (MW / 2 + 0.1)), ny = (y - MH * 0.42) / (MH * 0.5); return Math.pow(nx, 2.4) + (ny < 0 ? Math.pow(-ny, 2.4) : Math.pow(ny, 1.7) * (1 + nx * 0.9)) <= 1; };
+  const eye = (x, y) => (x === 2 || x === 3 || x === MW - 3 || x === MW - 4) && (y === 5 || y === 6);
+  out.hudMask = mk(MW * 2, MH, px => {
+    for (let v = 0; v < 2; v++) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const inS = maskShape(x, y); const edge = inS && (!maskShape(x - 1, y) || !maskShape(x + 1, y) || !maskShape(x, y - 1) || !maskShape(x, y + 1));
       if (!inS) continue; let c;
-      if (v === 0) c = edge ? '#1b1722' : eye(x, y) ? '#15121c' : (x > 9 || y > 10) ? '#a9a4b4' : (x > 7 || y > 8) ? '#d8d3c8' : (x < 4 && y < 4) ? '#ffffff' : '#f3efe4';
-      else c = edge ? '#5a5568' : (x + y * 2) % 7 === 0 ? '#2b2735' : 'rgba(14,12,20,0.78)';
-      px(v * 13 + x, y, c);
+      if (v === 0) c = edge ? '#1b1722' : eye(x, y) ? '#15121c' : (x > MW - 3 || y > MH - 4) ? '#a9a4b4' : (x > MW - 5 || y > MH - 6) ? '#d8d3c8' : (x < 3 && y < 3) ? '#ffffff' : '#f3efe4';
+      else c = edge ? '#5a5568' : 'rgba(14,12,20,0.78)';
+      px(v * MW + x, y, c);
     }
-    for (const [x, y] of [[19, 3], [20, 4], [19, 5], [20, 6], [21, 7], [20, 8]]) px(x, y, '#5a5568');
+    for (const [x, y] of [[15, 2], [16, 3], [15, 4], [16, 5], [17, 6]]) px(x, y, '#5a5568');
   });
-  out.hudSoul = mk(36, 28, px => {
-    const cx = 17.5, cy = 13.5;
-    for (let y = 0; y < 28; y++) for (let x = 0; x < 36; x++) {
+  out.maskW = MW; out.maskH = MH;
+  out.hudSoul = mk(28, 22, px => {
+    const cx = 13.5, cy = 10.5;
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 28; x++) {
       const d = Math.hypot(x - cx, y - cy), a = Math.atan2(cy - y, x - cx);
-      if (d <= 12.6 && d > 9.3) { const lit = Math.cos(a - 2.2); px(x, y, d > 11.8 || d < 10.1 ? '#1c141c' : lit > 0.55 ? '#ffe9a8' : lit > -0.1 ? '#d9a441' : lit > -0.6 ? '#a8742c' : '#73501f'); }
+      if (d <= 10.1 && d > 7.4) { const lit = Math.cos(a - 2.2); px(x, y, d > 9.4 || d < 8.1 ? '#1c141c' : lit > 0.55 ? '#ffe9a8' : lit > -0.1 ? '#d9a441' : lit > -0.6 ? '#a8742c' : '#73501f'); }
     }
-    for (let i = 0; i < 3; i++) for (const sdx of [-1, 1]) for (let k = 0; k < 5 - i; k++) { const x = Math.round(cx + sdx * (13 + k)), y = Math.round(cy - 2 + i * 2 - k * (0.6 - i * 0.15)); px(x, y, k === 4 - i ? '#fff3c4' : '#d9a441'); px(x, y + 1, '#73501f'); }
-    for (const [dx, dy, c] of [[0, -14, '#1c141c'], [-1, -13, '#c9f1ff'], [0, -13, '#ffffff'], [1, -13, '#8fd0e8'], [0, -12, '#5aa0c0']]) px(Math.round(cx - 0.5) + dx, Math.round(cy - 0.5) + dy + 1, c);
-    px(11, 7, '#ffffff'); px(10, 8, '#fff3c4');
+    for (let i = 0; i < 2; i++) for (const sdx of [-1, 1]) for (let k = 0; k < 4 - i; k++) { const x = Math.round(cx + sdx * (10 + k)), y = Math.round(cy - 2 + i * 2 - k * 0.5); px(x, y, k === 3 - i ? '#fff3c4' : '#d9a441'); px(x, y + 1, '#73501f'); }
+    px(13, 0, '#ffffff'); px(14, 0, '#c9f1ff'); px(8, 5, '#ffffff');
   });
   out.hudRosary = mk(11, 11, px => { for (const [bx, by] of [[2, 2], [5, 5], [8, 8]]) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const d = Math.hypot(x, y); if (d <= 2.3) px(bx + x, by + y, d > 1.6 ? '#3a2410' : x + y < -1 ? '#ffe7a1' : x + y > 1 ? '#a8742c' : '#e0a94a'); } });
   return out;

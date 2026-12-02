@@ -163,7 +163,7 @@ export class Enemy {
     const m = this.art.meta, a = m.anims[this.anim] || m.anims.idle; const x = this.px + (this.x - this.px) * alpha, y = this.py + (this.y - this.py) * alpha;
     let i = Math.floor(this.animT * a.fps); i = a.loop ? i % a.n : Math.min(a.n - 1, i);
     const f = { x: i * m.w, y: a.row * m.h, w: m.w, h: m.h }; const flip = (m.facing === 'left') === (this.face > 0);
-    let alphaV = 1, flash = this.flash > 0 ? (this.boss ? 0.22 : 0.3) : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
+    let alphaV = 1, flash = this.flash > 0 ? (this.boss ? 0.14 : 0.2) : 0; if (this.dead) alphaV = Math.max(0, 1 - Math.max(0, this.deadT - 1.0) / 0.6);
     if (this.spawnT > 0) { alphaV = 1 - this.spawnT / 0.6; flash = 0.8; }
     const tele = this.tele > 0 ? 0.35 + 0.35 * Math.sin(this.tele * 40) : 0;
     const col = this.art.fallback ? this.tint || [1.0, 1.1, 1.4] : (this.tintC || [1.25, 1.25, 1.3]);

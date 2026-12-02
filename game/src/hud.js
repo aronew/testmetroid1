@@ -59,24 +59,23 @@ export class Hud {
   // sprites over the composite (HUD layer coordinates: x right, y up, 0..480 x 0..270)
   draw() {
     const g = this.g, L = g.gfx.layers.hud, A = g.assets, s = g.save, t = g.time; if (g.state === 'title') return;
-    const top = VIEW_H - 10;
+    const top = VIEW_H - 6;
     const P = g.proc;
     // soul vessel: liquid level inside a gold frame
-    const sx = 5, sy = top - 27, cx = sx + 18, cy = sy + 14, k = s.soul / SOUL_MAX, pr = this.pulseT.soul > 0 ? 1 : 0, R = 9;
-    for (let y = -R; y <= R; y++) { const hw = Math.floor(Math.sqrt(R * R - y * y) + 0.5); const lvl = (y + R) / (2 * R); const fill = lvl <= k && k > 0; const surf = fill && lvl > k - 0.1; const wob = Math.sin(t * 3 + y * 0.6) * 0.05;
-      L.rect(cx - hw, cy + y, hw * 2, 1, fill ? (surf ? [1, 1, 1] : [0.62 + wob + pr * 0.3, 0.8 + wob + pr * 0.2, 1.0]) : [0.04, 0.05, 0.09], fill ? 1 : 0.82);
-      if (fill && !surf && hw > 3) L.rect(cx - hw + 2, cy + y, 1, 1, [0.9, 0.97, 1], 0.6); }
-    if (k > 0) L.quad(A.glow, 0, 0, 64, 64, cx - 16, cy - 16, 32, 32, { color: [0.55, 0.75, 1], alpha: 0.2 + k * 0.25 + pr * 0.35, add: true });
-    L.quad(P.hudSoul, 0, 0, 36, 28, sx, sy, 36, 28, {});
+    const sx = 4, sy = top - 21, cx = sx + 14, cy = sy + 11, k = s.soul / SOUL_MAX, pr = this.pulseT.soul > 0 ? 1 : 0, R = 7;
+    for (let y = -R; y <= R; y++) { const hw = Math.floor(Math.sqrt(R * R - y * y) + 0.5); const lvl = (y + R) / (2 * R); const fill = lvl <= k && k > 0; const surf = fill && lvl > k - 0.12; const wob = Math.sin(t * 3 + y * 0.6) * 0.05;
+      L.rect(cx - hw, cy + y, hw * 2, 1, fill ? (surf ? [1, 1, 1] : [0.55 + wob + pr * 0.3, 0.74 + wob + pr * 0.2, 1.0]) : [0.04, 0.05, 0.09], fill ? 1 : 0.85); }
+    if (k > 0) L.quad(A.glow, 0, 0, 64, 64, cx - 12, cy - 12, 24, 24, { color: [0.55, 0.75, 1], alpha: 0.15 + k * 0.2 + pr * 0.3, add: true });
+    L.quad(P.hudSoul, 0, 0, 28, 22, sx, sy, 28, 22, {});
     // masks
+    const MW = P.maskW, MH = P.maskH;
     for (let i = 0; i < s.maxHp; i++) {
-      const full = i < s.hp, mx = 44 + i * 14, my = top - 15; const hit = this.pulseT.hp > 0;
+      const full = i < s.hp, mx = 34 + i * (MW + 1), my = top - MH + 1; const hit = this.pulseT.hp > 0;
       const sh = !full && hit && i === s.hp ? Math.round(Math.sin(t * 70) * 1.5) : 0, pop = full && hit && this.pulseT.hp > 0.22 ? 1 : 0;
-      L.quad(P.hudMask, full ? 0 : 13, 0, 13, 15, mx + sh, my - pop, 13, 15, { flash: pop ? 1 : 0 });
+      L.quad(P.hudMask, full ? 0 : MW, 0, MW, MH, mx + sh, my - pop, MW, MH, { flash: pop ? 1 : 0 });
     }
-    // rosaries
-    const rx = 45, ry = top - 28; L.quad(P.hudRosary, 0, 0, 11, 11, rx, ry - 1, 11, 11, {});
-    this.text(L, String(Math.max(0, this.coinShown | 0)), rx + 14, ry - 2, [1, 0.93, 0.78]);
+    // rosaries (hidden until the player has some)
+    if (this.coinShown > 0 || s.rosaries > 0) { const rx = 35, ry = top - 25; L.quad(P.hudRosary, 0, 0, 11, 11, rx, ry - 1, 11, 11, {}); this.text(L, String(Math.max(0, this.coinShown | 0)), rx + 13, ry - 2, [1, 0.93, 0.78]); }
   }
   // pixel text from the font atlas (y = bottom of the 12 px line)
   text(L, str, x, y, col = [1, 1, 1], shadow = true) {

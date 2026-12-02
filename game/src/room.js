@@ -130,7 +130,7 @@ export class Room {
     const sv = (x, y) => shade(x, y) * drift(x, y);
     drawWang(tiles, (x, y) => this.rock(x, y), [RG, RG, RG * 1.04], (i, j) => [sv(i - 1, j - 1), sv(i, j - 1), sv(i, j), sv(i - 1, j)]);
     // deep rock: a large wrapping strata texture fades in over the repeating interior tile, darker with depth
-    const art = biome.art, SA = [0, 0, 0.55, 1, 1, 1, 1, 1], SB = [1, 1, 1, 0.98, 0.92, 0.86, 0.8, 0.76];
+    const art = biome.art, SA = [0, 0.45, 0.85, 1, 1, 1, 1, 1], SB = [1, 1, 1, 0.98, 0.92, 0.86, 0.8, 0.76];
     const sa = (x, y) => ramp(SA, dAt(x, y)), sb = (x, y) => ramp(SB, dAt(x, y));
     const s4 = (f, i, j) => Math.min(f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j));
     for (let y = -MG; y < H + MG; y++) for (let x = 0; x < W; x++) {

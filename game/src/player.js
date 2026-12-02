@@ -251,7 +251,7 @@ export class Player {
     if (this.invul > 0 || this.dead || this.g.cutscene) return false;
     const g = this.g; this.save.hp -= dmg; this.invul = MOVE.hurtInvul; this.hurtT = MOVE.hurtLock; this.atk = null; this.charging = false; this.chargeT = 0; this.dashT = 0; this.grap = null; this.bowT = -1; this.castT = -1; this.healT = 0; this.jumping = false;
     const dir = this.x >= fromX ? 1 : -1; this.vx = dir * MOVE.hurtKnock[0]; this.vy = MOVE.hurtKnock[1]; this.face = -dir; this.onGround = false;
-    this._play('Hurt'); g.audio.play('hurt'); g.fx.hitstop(0.16); g.fx.shake(0.3, 6); g.fx.hurtFlash(); g.hud.pulse('hp'); this.flashT = 0.15;
+    this._play('Hurt'); g.audio.play('hurt'); g.fx.hitstop(0.16); g.fx.shake(0.3, 6); g.fx.hurtFlash(); g.hud.pulse('hp'); this.flashT = 0.08;
     g.parts.burst(this.x, this.y + 0.7, 16, { c: [1, 1, 1], sp: 8, glow: true });
     if (this.save.hp <= 0) { this.save.hp = 0; this.dead = true; this.deadT = 0; this._play('Death'); g.audio.play('death'); g.fx.hitstop(0.4); g.onPlayerDeath(); }
     return true;
@@ -294,10 +294,10 @@ export class Player {
     const blink = this.invul > 0 && !this.dead && Math.floor(this.invul * 16) % 2 === 0;
     const sx = 1 + this.squash * 0.6, sy = 1 - this.squash * 0.6;
     for (const t of this.trail) { const ta = A.anim(t.anim), tf = A.seekerFrame(t.anim, t.frame), k = 1 - t.t / 0.22; L.glow.sprite(tex, tf, t.x, t.y, { ox: ta.feet[0], oy: ta.feet[1], flipX: t.face < 0, color: [0.55, 0.75, 1.0], alpha: 0.35 * k, flash: -1 }); }
-    let rot = 0, o = { ox: a.feet[0], oy: a.feet[1], flipX: this.face < 0, scaleX: sx, scaleY: sy, alpha: blink ? 0.45 : 1, flash: this.flashT > 0 ? 0.9 : 0 };
+    let rot = 0, o = { ox: a.feet[0], oy: a.feet[1], flipX: this.face < 0, scaleX: sx, scaleY: sy, alpha: blink ? 0.45 : 1, flash: this.flashT > 0 ? 0.45 : 0 };
     // slash / magic effect layers first, so the body always reads on top of its own effects
     const fxName = this.anim + '_FX', fa = A.anim(fxName);
-    if (fa && this.anim !== 'WallSlide') { const ff = A.seekerFrame(fxName, this.frame); L.glow.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0, alpha: 0.3 }); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }
+    if (fa && this.anim !== 'WallSlide') { const ff = A.seekerFrame(fxName, this.frame); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }
     else if (fa) { const ff = A.seekerFrame(fxName, this.frame); L.ent.sprite(tex, ff, x, y, { ox: fa.feet[0], oy: fa.feet[1], flipX: this.face < 0 }); }
     L.ent.outlined(tex, f, x, y, o, [0.03, 0.03, 0.09], 0.9);
     gfx.light(x, y + 0.8, 2.4, [1, 1, 1], 0.75, false);

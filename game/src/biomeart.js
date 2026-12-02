@@ -9,7 +9,7 @@ const STYLE = {
   marsh: { fill: 'strata', dress: 'grass', vein: [120, 130, 70] }, maze: { fill: 'strata', dress: 'crystal', vein: [240, 150, 235] },
   summit: { fill: 'strata', dress: 'snow', vein: [170, 215, 245] }, bellfort: { fill: 'masonry', dress: 'dry', course: 8 },
   waterworks: { fill: 'masonry', dress: 'grass', course: 8 }, foundry: { fill: 'masonry', dress: 'soot', course: 16, rivets: true },
-  citadel: { fill: 'masonry', dress: 'dry', course: 16 }, dream: { fill: 'masonry', dress: 'crystal', course: 16, vein: [255, 200, 240], gain: 0.92 },
+  citadel: { fill: 'masonry', dress: 'dry', course: 16 }, dream: { fill: 'masonry', dress: 'crystal', course: 16, vein: [255, 200, 240], gain: 1.05 },
 };
 
 export function makeBiomeArt(gfx, biome, seed = 1) {
@@ -97,6 +97,6 @@ export function makeBiomeArt(gfx, biome, seed = 1) {
     }
   });
   // rock gain: lift dark tilesets, leave bright ones alone, so every biome's interior lands near the same value
-  const lum = c => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; const gain = st.gain ?? Math.max(1.0, Math.min(1.6, 0.26 / Math.max(0.05, lum(inner.all))));
+  const lum = c => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; const gain = st.gain ?? Math.max(1.25, Math.min(1.75, 0.3 / Math.max(0.05, lum(inner.all))));
   return { gain, strata, dress, rim: mix(top.light, [255, 255, 255], 0.2).map(v => v / 255), kind, glowDots: kind === 'crystal' || biome.requested === 'cavern' || biome.requested === 'marsh' || biome.requested === 'thicket' };
 }

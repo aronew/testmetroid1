@@ -65,7 +65,7 @@ class Game {
     this.save.visited[id] = 1; this.save.room = id;
     await this.spawnObjects(); this.snapCam();
     // environment from the kit's biome look
-    const look = data.look, amb = hexRgb(look.ambient || '#888888'), k = (look.intensity || 0.8) * (room.dark ? 0.42 : 1.08), tint = room.tint, e = this.gfx.env;
+    const look = data.look, amb = hexRgb(look.ambient || '#888888'), k = (look.intensity || 0.8) * (room.dark ? 0.34 : 0.74), tint = room.tint, e = this.gfx.env;
     e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08]; e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.8 : 1.15); e.bgTint = room.dark ? [0.5, 0.52, 0.62] : [0.98, 1.0, 1.08];
     e.sat = Math.min(1.15, (look.saturation || 0.8) + 0.28); e.grade = look.gradeCurve || null; e.fgTint = [0.5, 0.5, 0.6]; e.vignette = room.dark ? 0.5 : 0.26; e.bloom = 0.8;
     this.audio.setBiome(data.biome, room.dark);
@@ -147,7 +147,7 @@ class Game {
     const lim = room.cameraClamp(p.x, p.y + 1); if (!this.camLim) this.camLim = lim; for (let i = 0; i < 4; i++) this.camLim[i] += (lim[i] - this.camLim[i]) * Math.min(1, dt * 5);
     this.lookX = (this.lookX || 0) + (p.face * 2.2 - (this.lookX || 0)) * Math.min(1, dt * 2); const lookY = this.input.down.down && p.onGround ? -4 : this.input.down.up && p.onGround && Math.abs(p.vx) < 0.1 ? 3 : 0; this.lookY = (this.lookY || 0) + (lookY - (this.lookY || 0)) * Math.min(1, dt * 2);
     let tx = p.x + this.lookX, ty = p.y + 2.6 + this.lookY + Math.max(-3, Math.min(0, p.vy * 0.12));
-    if (this.bossRef && this.bossRef.state !== 'sleep' && !this.bossRef.dead) tx = (p.x * 2 + this.bossRef.x) / 3;
+    if (this.bossRef && this.bossRef.state !== 'sleep' && !this.bossRef.dead) { const b = this.bossRef; tx = (p.x * 2 + b.x) / 3; ty = Math.max(ty, Math.min(b.y + b.h + 1.2 - VIEW_H / TILE / 2 + 1.5, p.y + VIEW_H / TILE / 2 - 2.5)); }
     tx = Math.max(this.camLim[0], Math.min(this.camLim[2], tx)); ty = Math.max(this.camLim[1], Math.min(this.camLim[3], ty));
     c.x += (tx - c.x) * Math.min(1, dt * 7); c.y += (ty - c.y) * Math.min(1, dt * (Math.abs(ty - c.y) > 3 ? 9 : 5));
     const hw = VIEW_W / TILE / 2, hh = VIEW_H / TILE / 2; if (room.w >= hw * 2) c.x = Math.max(hw, Math.min(room.w - hw, c.x)); if (room.h + 6 >= hh * 2) c.y = Math.max(hh - 3, Math.min(room.h - hh + 3, c.y));
@@ -319,7 +319,7 @@ class Game {
     const vx0 = c.x - 14, vx1 = c.x + 14, vy0 = c.y - 8.5, vy1 = c.y + 8.5; const vis = (x, y, m = 3) => x > vx0 - m && x < vx1 + m && y > vy0 - m && y < vy1 + m;
     const tint = room.tint, acc = tint.accent;
     // room lights + glows
-    for (const l of room.lights) if (vis(l.x, l.y, 10)) { const fl = 0.9 + 0.1 * Math.sin(t * 7 + l.flicker) + 0.05 * Math.sin(t * 23 + l.flicker * 3); gfx.light(l.x, l.y, l.r, l.c, l.i * fl, true); L.glow.quad(A.glow, 0, 0, 64, 64, l.x * TILE - 20, l.y * TILE - 20, 40, 40, { color: l.c, alpha: 0.5 * fl });
+    for (const l of room.lights) if (vis(l.x, l.y, 10)) { const fl = 0.9 + 0.1 * Math.sin(t * 7 + l.flicker) + 0.05 * Math.sin(t * 23 + l.flicker * 3); gfx.light(l.x, l.y, l.r * 1.25, l.c, l.i * fl * 1.5, true); L.glow.quad(A.glow, 0, 0, 64, 64, l.x * TILE - 20, l.y * TILE - 20, 40, 40, { color: l.c, alpha: 0.5 * fl });
       if (tint.life === 'moths') for (let k = 0; k < 3; k++) { const ph = l.flicker * (k + 1.7), w = 1.1 + k * 0.37, rr = 0.9 + k * 0.55 + Math.sin(t * 0.9 + ph) * 0.3; const mx = l.x + Math.cos(t * w + ph) * rr, my = l.y + Math.sin(t * w * 1.3 + ph) * rr * 0.6 + Math.sin(t * 5 + ph) * 0.08; const flap = Math.sin(t * 28 + ph) > 0; L.ent.rect(Math.round(mx * TILE), Math.round(my * TILE), 1, 1, [1, 0.93, 0.7]); L.ent.rect(Math.round(mx * TILE) - 1, Math.round(my * TILE) + (flap ? 1 : 0), 1, 1, [0.85, 0.75, 0.55]); L.ent.rect(Math.round(mx * TILE) + 1, Math.round(my * TILE) + (flap ? 1 : 0), 1, 1, [0.85, 0.75, 0.55]); L.glow.quad(A.glow, 0, 0, 64, 64, mx * TILE - 4, my * TILE - 4, 9, 9, { color: [1, 0.85, 0.5], alpha: 0.5 }); } }
     for (const s of room.shafts) if (vis(s.x, s.y - s.h / 2, 8)) L.glow.quad(A.shaft, 0, 0, 64, 128, (s.x - s.w / 2) * TILE, (s.y - s.h) * TILE, s.w * TILE, s.h * TILE, { color: [acc[0] * 0.5 + 0.3, acc[1] * 0.5 + 0.3, acc[2] * 0.5 + 0.4], alpha: 0.10 + 0.03 * Math.sin(t * 0.7 + s.x) });
     // emissive growths on rock faces
