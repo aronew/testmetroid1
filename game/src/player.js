@@ -32,18 +32,26 @@ export class Player {
   place(x, y) { this.x = x; this.y = y; this.px = x; this.py = y; this.vx = this.vy = 0; const g = this.g; if (g.room && g.standable && g.standable(Math.floor(x), Math.floor(y + 0.05))) this.safe = { x: Math.floor(x) + 0.5, y: Math.floor(y + 0.05) }; }
 
   // ------------------------------------------------------------ physics helpers
+  // does the whole body fit at (x, y)?
+  _fits(x, y) { const r = this.g.room, hw = this.w / 2; for (let ty = Math.floor(y + EPS); ty <= Math.floor(y + this.h - EPS); ty++) for (let tx = Math.floor(x - hw + EPS); tx <= Math.floor(x + hw - EPS); tx++) if (r.solid(tx, ty)) return false; return true; }
   _moveX(dx) {
-    const r = this.g.room; this.x += dx; const hw = this.w / 2; let hit = 0;
+    const r = this.g.room, ox = this.x; this.x += dx; const hw = this.w / 2; let hit = 0;
     const y0 = Math.floor(this.y + EPS), y1 = Math.floor(this.y + this.h - EPS);
     if (dx > 0) { const tx = Math.floor(this.x + hw); for (let ty = y0; ty <= y1; ty++) if (r.solid(tx, ty)) { this.x = tx - hw - EPS; hit = 1; break; } }
     else if (dx < 0) { const tx = Math.floor(this.x - hw); for (let ty = y0; ty <= y1; ty++) if (r.solid(tx, ty)) { this.x = tx + 1 + hw + EPS; hit = -1; break; } }
+    // corner correction in the air: clipping a ledge corner with the feet, or a tunnel lip with the head, by a
+    // hair no longer stops you dead; the body slips up (or down) past it, as long as it fits there
+    if (hit && !this.onGround && this.dashT <= 0) { const nx = ox + dx;
+      for (const off of [0.08, 0.16, 0.24, 0.32]) { if (this.vy <= 4 && this._fits(nx, this.y + off) && this._fits(ox, this.y + off)) { this.y += off; this.x = nx; return 0; } if (this._fits(nx, this.y - off) && this._fits(ox, this.y - off) && !this._grounded()) { this.y -= off; this.x = nx; return 0; } } }
     return hit;
   }
   _moveY(dy) {
     const r = this.g.room; this.y += dy; const hw = this.w / 2; let hit = 0;
     const x0 = Math.floor(this.x - hw + EPS), x1 = Math.floor(this.x + hw - EPS), f0 = Math.floor(this.x - MOVE.foot), f1 = Math.floor(this.x + MOVE.foot);
     if (dy < 0) { const ty = Math.floor(this.y); for (let tx = f0; tx <= f1; tx++) if (r.solid(tx, ty)) { this.y = ty + 1; hit = -1; break; } }
-    else if (dy > 0) { const ty = Math.floor(this.y + this.h); for (let tx = x0; tx <= x1; tx++) if (r.solid(tx, ty)) { this.y = ty - this.h - EPS; hit = 1; break; } }
+    else if (dy > 0) { const ty = Math.floor(this.y + this.h); for (let tx = x0; tx <= x1; tx++) if (r.solid(tx, ty)) { hit = 1; break; }
+      // corner correction going up: if the head just clips the edge of an opening, slide sideways into it
+      if (hit) { let fixed = false; for (const off of [0.06, 0.12, 0.2, 0.28, 0.4]) { for (const sg of [1, -1]) if (this._fits(this.x + sg * off, this.y) && this._fits(this.x + sg * off, this.y - dy)) { this.x += sg * off; fixed = true; break; } if (fixed) break; } if (fixed) hit = 0; else this.y = ty - this.h - EPS; } }
     return hit;
   }
   _grounded() { const r = this.g.room, ty = Math.floor(this.y - 0.02); for (let tx = Math.floor(this.x - MOVE.foot); tx <= Math.floor(this.x + MOVE.foot); tx++) if (r.solid(tx, ty)) return true; return false; }

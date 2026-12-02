@@ -301,15 +301,43 @@ class Game {
     const a = this.arena, p = this.player, room = this.room, W = this.assets.world;
     if (this.bossRef && this.bossRef.state === 'sleep' && Math.abs(p.x - this.bossRef.x) < 11 && p.x > 4 && p.x < room.w - 4) this.startBoss(this.bossRef);
     if (!a) return; a.t += dt;
-    if (a.state === 'wait') { if (Math.hypot(p.x - a.x, p.y - a.y) < 7 && p.x > 4 && p.x < room.w - 4) { a.state = 'fight'; a.wave = -1; a.t = 0; this.audio.play('roar'); this.fx.shake(0.5, 4); this.hud.toast('The way is barred'); } return; }
+    if (a.state === 'wait') { if (Math.hypot(p.x - a.x, p.y - a.y) < 7 && p.x > 4 && p.x < room.w - 4) { a.state = 'fight'; a.wave = -1; a.t = 0; a.region = this.openRegion(Math.floor(p.x), Math.floor(p.y + 0.5)); a.checkT = 0; this.audio.play('roar'); this.fx.shake(0.5, 4); this.hud.toast('The way is barred'); } return; }
     if (a.state !== 'fight') return;
-    const alive = this.enemies.filter(e => !e.dead).length;
+    const live = this.enemies.filter(e => !e.dead), alive = live.length;
+    // safety net: anything that ends up where the player cannot reach it (in rock, out of the room, in another
+    // pocket of the room) is brought back beside the player, so a locked arena can always be finished
+    a.checkT = (a.checkT || 0) + dt;
+    if (a.checkT > 0.5 && !a.spawning) { a.checkT = 0; for (const e of live) { const ex = Math.floor(e.x), ey = Math.floor(e.y + Math.min(0.5, e.h / 2)); const inside = e.x > 0 && e.x < room.w && e.y > -0.5 && e.y < room.h; const k = ey * room.w + ex; const ok = inside && a.region && (a.region.has(k) || a.region.has(k + room.w)); e.lostT = ok ? 0 : (e.lostT || 0) + 0.5; if (e.lostT >= 1) { const s = this.arenaSpot(e.fly, e.x); if (s) { e.x = e.px = s.x; e.y = e.py = s.y; e.vx = e.vy = 0; e.lostT = 0; this.parts.burst(s.x, s.y + 0.6, 14, { c: room.tint.accent, sp: 6, glow: true }); } } } }
     if (alive === 0 && a.t > 0.7 && !a.spawning) {
       a.wave++;
       if (a.wave >= a.waves.length) { a.state = 'done'; this.save.flags['arena:' + room.id] = 1; this.audio.play('ability'); this.fx.flash(0.25, [1, 1, 1]); this.hud.toast('The way opens'); this.dropLoot(a.x, a.y + 2, { shellShards: 8, rosaries: [10, 3, 0] }); this.persist(); return; }
       a.spawning = true; a.t = 0; const names = a.waves[a.wave];
-      Promise.all(names.map(n => this.assets.loadEnemy(n))).then(arts => { names.forEach((n, i) => { const def = W.roster[n] || { name: n, hp: 20, contact: 1, ai: 'walker' }; const fly = def.ai === 'flyer'; let x = a.x + (i - (names.length - 1) / 2) * 3.5 + (Math.random() - 0.5) * 2; x = Math.max(3, Math.min(room.w - 3, x)); if (Math.abs(x - p.x) < 2.5) x += x < p.x ? -3 : 3; const y = fly ? a.y + 5 : this._floorNear(x, a.y); const e = new Enemy(this, def, x, y, arts[i], { spawn: true, mode: fly ? 'air' : 'floor' }); e.state = 'chase'; this.enemies.push(e); this.parts.burst(x, y + 0.6, 14, { c: room.tint.accent, sp: 6, glow: true }); }); a.spawning = false; this.audio.play('alert'); });
+      Promise.all(names.map(n => this.assets.loadEnemy(n))).then(arts => { names.forEach((n, i) => { const def = W.roster[n] || { name: n, hp: 20, contact: 1, ai: 'walker' }; const fly = def.ai === 'flyer'; const want = a.x + (i - (names.length - 1) / 2) * 3.5 + (Math.random() - 0.5) * 2; const spot = this.arenaSpot(fly, want) || { x: p.x, y: p.y + (fly ? 0.5 : 0) }; const x = spot.x, y = spot.y; const e = new Enemy(this, def, x, y, arts[i], { spawn: true, mode: fly ? 'air' : 'floor' }); e.state = 'chase'; this.enemies.push(e); this.parts.burst(x, y + 0.6, 14, { c: room.tint.accent, sp: 6, glow: true }); }); a.spawning = false; this.audio.play('alert'); });
     }
+  }
+  // open cells connected to (sx, sy) through open air (closed seals and rock block it)
+  openRegion(sx, sy) { const r = this.room, seen = new Set(), q = [[sx, sy]]; seen.add(sy * r.w + sx); while (q.length && seen.size < 40000) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= r.w || ny >= r.h || r.solid(nx, ny)) continue; const k = ny * r.w + nx; if (!seen.has(k)) { seen.add(k); q.push([nx, ny]); } } } return seen; }
+  // an arena spawn point in the player's own space, near the wanted x, a few tiles from the player and on screen
+  arenaSpot(fly, wantX) {
+    const r = this.room, p = this.player, a = this.arena, reg = (a && a.region) || this.openRegion(Math.floor(p.x), Math.floor(p.y + 0.5));
+    // strict pass first (roomy, on screen, a few tiles away), then looser ones; the last pass takes any open cell near the player
+    for (const pass of [0, 1, 2, 3]) {
+      let best = null; const R = pass < 2 ? 14 : 22;
+      const x0 = Math.max(1, Math.floor(p.x - R)), x1 = Math.min(r.w - 2, Math.floor(p.x + R)), y0 = Math.max(1, Math.floor(p.y - (pass < 2 ? 6 : 12))), y1 = Math.min(r.h - 2, Math.floor(p.y + (pass < 2 ? 7 : 12)));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!reg.has(y * r.w + x) || r.hazardAt(x, y) || r.hazardAt(x, y - 1)) continue;
+        if (pass < 3) {
+          if (fly && pass < 2) { const m = pass === 0 ? 1 : 0; let clear = true; for (let dy = -m; dy <= m && clear; dy++) for (let dx = -m; dx <= m; dx++) if (r.solid(x + dx, y + dy)) { clear = false; break; } if (!clear || y < p.y + (pass === 0 ? 1.5 : 0)) continue; }
+          else if (!fly && !(r.solid(x, y - 1) && !r.solid(x, y + 1))) continue;
+          else if (fly && r.solid(x, y + 1)) continue;
+        }
+        const dp = Math.hypot(x + 0.5 - p.x, y - p.y); if (dp < (pass === 3 ? 2 : 3)) continue;
+        const score = Math.abs(x + 0.5 - wantX) * (pass === 3 ? 0.2 : 1) + Math.abs(dp - 6) * 0.8 + (fly ? Math.abs(y - (p.y + 4)) : Math.abs(y - p.y) * 1.5);
+        if (!best || score < best.s) best = { x: x + 0.5, y: fly ? y + 0.2 : y, s: score };
+      }
+      if (best) return best;
+    }
+    return null;
   }
   _floorNear(x, y0) { const r = this.room; for (let d = 0; d < 12; d++) for (const y of [Math.floor(y0) - d, Math.floor(y0) + d]) if (y > 0 && y < r.h - 2 && !r.solid(Math.floor(x), y) && r.solid(Math.floor(x), y - 1) && !r.solid(Math.floor(x), y + 1)) return y; return y0; }
   onBossDead(b) {

@@ -54,6 +54,8 @@ export class Enemy {
       const hx = bodyMoveX(this, (this.vx + this.kbx) * dt, r); this.hitWall = hx;
       const hy = bodyMoveY(this, this.vy * dt, r); if (hy < 0) { if (!this.onGround && this.vy < -8) this.squash = 0.25; this.vy = 0; this.onGround = true; } else if (hy > 0) this.vy = 0; else this.onGround = false;
     }
+    // nothing leaves the room through a gate opening (flyers used to drift out of top openings and never come back)
+    { const nx = Math.max(0.6, Math.min(r.w - 0.6, this.x)), ny = Math.max(0.05, Math.min(r.h - this.h - 0.1, this.y)); if (nx !== this.x) { this.x = nx; this.vx = 0; } if (ny !== this.y) { this.y = ny; this.vy = 0; } }
     // hazards kill ground enemies that get knocked in
     if (r.hazardAt(Math.floor(this.x), Math.floor(this.y + 0.2)) && !this.boss) this.takeHit(999, 0, 0, true);
     // touch damage
