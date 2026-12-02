@@ -1,0 +1,26 @@
+{
+"floor_a": {
+"kind": "floor",
+"w": 24,
+"h": 20,
+"glow": false
+},
+"floor_b": {
+"kind": "floor",
+"w": 20,
+"h": 18,
+"glow": false
+},
+"floor_c": {
+"kind": "floor",
+"w": 25,
+"h": 20,
+"glow": false
+},
+"floor_big_a": {
+"kind": "floor",
+"w": 42,
+"h": 56,
+"glow": false
+}
+}

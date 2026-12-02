@@ -22,5 +22,11 @@
 "w": 44,
 "h": 36,
 "glow": false
+},
+"floor_big_b": {
+"kind": "floor",
+"w": 47,
+"h": 57,
+"glow": false
 }
 }
