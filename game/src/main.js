@@ -34,7 +34,7 @@ class Game {
     await this.loadRoom(start, Q.get('gate') || (this.save.bench && this.save.bench.room === start && !Q.get('room') ? { x: this.save.bench.x, y: this.save.bench.y } : null));
     if (Q.has('x')) this.player.place(+Q.get('x'), +Q.get('y')), this.snapCam();
     this.state = Q.has('shot') || Q.has('room') ? 'play' : 'title'; this.hud.start(this.state === 'title'); if (Q.has('mute')) this.audio.muted = true;
-    addEventListener('keydown', e => { this.audio.unlock(); if (e.code === 'KeyN') this.audio.muted = !this.audio.muted; }, { passive: true });
+    addEventListener('keydown', e => { this.audio.unlock(); if (e.code === 'KeyN') this.audio.muted = !this.audio.muted; }, { passive: true }); addEventListener('pointerdown', () => this.audio.unlock(), { passive: true });
     this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); window.game = this; document.body.classList.add('ready');
   }
   after(t, fn) { this.timers.push({ t, fn }); }
@@ -47,7 +47,7 @@ class Game {
 
   // ------------------------------------------------------------------ rooms
   async loadRoom(id, entry, opts = {}) {
-    const data = typeof id === 'object' ? id : await (await fetch(`data/rooms/${id}.json`)).json(); const prev = this.room; id = data.id;
+    const data = typeof id === 'object' ? id : (this.assets.roomBundle && this.assets.roomBundle[id]) || await (await fetch(`data/rooms/${id}.json`)).json(); const prev = this.room; id = data.id;
     this.parts.clear(); this.enemies = []; this.objs = []; this.hooks = []; this.shots = []; this.projs = []; this.loot = []; this.shocks = []; this.rains = []; this.arena = null; this.bossRef = null; this.hud.boss(null);
     const room = new Room(data, this); await room.build(); this.room = room; this.timers = this.timers.filter(t => t.keep); this.transition = false; this.respawning = false; this.player.control = true; this.autoWalk = null; this.input.virtual = {};
     const p = this.player; p.atk = null; p.grap = null; p.dashT = 0; p.trail = []; p.fx = [];

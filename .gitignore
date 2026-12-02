@@ -4,3 +4,5 @@ node_modules/
 #   python3 tools/pack_seeker.py /path/to/Seeker_PRO Dream
 game/assets/seeker/
 *.zip
+dist/
+dist_files.json

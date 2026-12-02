@@ -14,6 +14,7 @@ export class Assets {
     this.seekerMeta = await sm.json();
     this.seeker = await this.load('assets/seeker/seeker.png');
     this.world = await (await fetch('data/world.json')).json();
+    try { const rb = await fetch('data/rooms.json'); if (rb.ok) this.roomBundle = await rb.json(); } catch (e) { }
     this.font = await this._loadFont('assets/fonts/ReachSerif.png', 12);
     this._procedural();
     const objs = Object.keys(this.manifest.objects).map(k => this.load(`assets/objects/${k}.png`));

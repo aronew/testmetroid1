@@ -18,7 +18,7 @@ export class Hud {
       <div id="map"><canvas width="320" height="180"></canvas><div class="legend"></div></div>
       <div id="toast"></div>
       <div id="pause"><h1>Paused</h1><div class="keys"></div></div>
-      <div id="start"><div class="logo">THE SLEEPING REACH</div><div class="tag">a dream of two hundred rooms</div><div class="press">press any key</div></div>`;
+      <div id="start"><div class="logo">THE SLEEPING REACH</div><div class="tag">a dream of two hundred rooms</div><div class="press">click or press any key</div></div>`;
     this.q = s => el.querySelector(s);
   }
   layout() { const g = this.g.gfx; this.el.style.width = g.cssW + 'px'; this.el.style.height = g.cssH + 'px'; this.el.style.setProperty('--s', (g.cssW / VIEW_W).toFixed(4)); const cv = this.q('#map canvas'); if (cv) { cv.width = VIEW_W; cv.height = VIEW_H; } }

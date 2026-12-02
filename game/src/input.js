@@ -14,6 +14,8 @@ export class Input {
     addEventListener('keydown', e => { if (e.code === 'Tab' || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); this.keys.add(e.code); this._any = true; });
     addEventListener('keyup', e => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
+    // a click (or tap) counts as 'any key' and gives the page keyboard focus, which an embedded frame needs
+    addEventListener('pointerdown', () => { this._any = true; try { window.focus(); } catch (e) { } });
   }
   // called once per rendered frame before the fixed steps
   poll(dt) {
