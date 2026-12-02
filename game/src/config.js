@@ -35,7 +35,7 @@ export const ABILITY_INFO = {
   dash: { title: 'Wakeful Step', text: 'Press DASH to burst forward. Crosses wide gaps.' },
   walljump: { title: 'Briar Grip', text: 'Cling to rough walls and JUMP to kick away.' },
   doublejump: { title: 'Cinder Plume', text: 'Press JUMP again in the air.' },
-  grapple: { title: 'Chorister\'s Thread', text: 'Press GRAPPLE near a ring to fly to it.' },
+  grapple: { title: 'Chorister\'s Thread', text: 'Press GRAPPLE near a ring to fly to it. Jump as you let go to leap further.' },
   bow: { title: 'Dreamstring Bow', text: 'Hold BOW to loose arrows of light.' },
   spell: { title: 'Prism Sigil', text: 'Press CAST to fire a bolt. Costs soul.' },
 };

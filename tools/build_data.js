@@ -42,9 +42,28 @@ function fitHero(t) {
     if (sol(x, y - 1) && free(x, y) && free(x, y + 1) && free(x + s, y) && free(x + s, y - 1) && at(x + s, y + 1) === '#' && !near(x + s, y + 1)) { g[H - 1 - (y + 1)][x + s] = ' '; n++; }
   t.rows = g.map(r => r.join('')); return n;
 }
+// Hand fixes found by the physics crawler (tools/tests/qa_reach.js ?kit=1): places where the kit's movement model
+// passes but the real jump arc does not. Each entry fills a box [x0, y0, x1, y1] (inclusive, kit y-up) with a
+// tile: ' ' clears rock, '#' adds rock (only into open air).
+const PATCHES = {
+  // the shaft up from the left pit starts 10 tiles above the pit floor and the corridor ceiling caps any run-up,
+  // so catching its walls took a frame-perfect jump + double jump; a stepping stone under it makes it a normal climb
+  reveriecrown_15: [[9, 10, 10, 10, '#']],
+  // the lower area (right2) was sealed off from the upper area by a two-tile rock floor; the kit's wall-jump step
+  // jumped through it, so the walljump locks on right1/left1 were 'proven' but could not be reached. Open the
+  // floor over the climbing shaft so the walljump climb actually arrives upstairs.
+  sorrowfen_01: [[40, 20, 45, 21, ' ']],
+  // the ceiling sat two tiles above the grapple ring over the spike pit, so the swing's fling (and any jump out of
+  // it) hit rock and dropped you short of the far ledge; give the swing room
+  mothroot_12: [[2, 15, 25, 17, ' ']],
+  // the ledge in front of the five-sigil gate (right1) was walled off from the rest of the room (the kit's wall-jump
+  // step went through the wall); open a doorway so the final gate can actually be reached
+  emberworks_04: [[52, 98, 53, 100, ' ']],
+};
+function patch(r, t) { const H = t.rows.length, g = t.rows.map(x => x.split('')); for (const [x0, y0, x1, y1, ch = ' '] of PATCHES[r.id] || []) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = g[H - 1 - y][x]; if (ch === ' ' ? c === '#' : c === ' ') g[H - 1 - y][x] = ch; } t.rows = g.map(x => x.join('')); }
 let bytes = 0, shaved = 0;
 for (const r of W.rooms) {
-  const t = r.terrain; shaved += fitHero(t);
+  const t = r.terrain; patch(r, t); shaved += fitHero(t);
   const room = {
     id: r.id, zone: r.zone, role: r.role, w: t.w, h: t.h, biome: t.biome, type: t.type, dark: !!r.dark, env: r.env,
     gates: r.gates.map(g => ({ id: g.id, dir: g.dir, to: g.to, entry: g.entry, lock: g.lock, object: g.object, x: t.gates[g.id].x, y: t.gates[g.id].y })),

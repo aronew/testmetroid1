@@ -21,6 +21,8 @@ module.exports = [T('physical reachability', async () => {
   for (const d of D) for (const pr of [0, 16]) for (const dd of [0, 14]) for (const ex of [{ dj: 26 }, { dj: 38 }, { dash: 20 }, { dash: 45 }, { dj: 30, dash: 55 }, { dash: 15, dj: 40 }]) trials.push({ d, th: ex.dj ? 20 : 40, pr, dd, ...ex, n: 220 });
   for (const ex of [{ dj: 26 }, { dj: 34 }, { dj: 44 }]) trials.push({ d: 0, th: 20, ...ex, n: 200 });
   for (const d of D) for (const dj of [26, 34]) for (const dd of [40, 52, 64]) trials.push({ d, th: 20, dd, dj, n: 240 });
+  // long crossings: run off the edge (coyote), double jump late on the way down, dash before landing
+  for (const d of D) for (const pr of [4, 8]) for (const dj of [70, 90, 105]) for (const ds of [30, 90, 120]) trials.push({ d, th: 20, pr, dj, dash: ds, n: 330 });
   for (const d of D) for (const mode of ['hold', 'zig']) trials.push({ climb: d, mode, n: 1300 });
   for (const d of [-1, 0, 1]) for (const air of [0, 1]) for (const post of [null, { dj: 2 }, { dj: 12 }, { dash: 2 }, { dash: 14 }, { dj: 4, dash: 24 }, { dash: 4, dj: 20 }]) if (d || !post) trials.push({ grap: d, air, post, n: 320 });
   const keysFor = (tr, f, st) => {

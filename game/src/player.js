@@ -115,6 +115,8 @@ export class Player {
     if (atkLock || busy) target = 0;
     if (this.charging && this.onGround) target = ax * M.run * 0.35;
     if (this.wjLock > 0) { this.wjLock -= dt; target = this.wjDir * M.wjKick; }
+    // grapple fling: carry the release speed, easing down to normal air speed; pushing back against it stops it
+    if (this.flingT > 0) { this.flingT -= dt; if (this.onGround || this.wall || this.dashT > 0 || ax === -Math.sign(this.flingV)) this.flingT = 0; else { const k = Math.max(0, this.flingT / 0.5); target = Math.sign(this.flingV) * Math.max(M.airRun, Math.abs(this.flingV) * (0.55 + 0.45 * k)); } }
     if (this.hurtT > 0) target = this.vx;
     const acc = this.onGround ? M.groundAccel : M.airAccel; const dv = target - this.vx; this.vx += Math.sign(dv) * Math.min(Math.abs(dv), acc * dt * (Math.abs(target) > 0.1 || this.onGround ? 1 : 0.15));
     if (ax && !atkLock && !busy && this.wjLock <= 0 && !this.atk) this.face = ax;
@@ -249,8 +251,8 @@ export class Player {
     const tx = h.x, ty = h.y - this.h * 0.6; const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
     if (d < 0.8 || G.t > 1.2) {
       // fling past the ring with the momentum of the pull
-      const k = d > 0.01 ? 1 / d : 0; this.vx = (G.vx || dx * k * M.grappleSpeed) * 0.42; this.vy = Math.max(13, (G.vy || 0) * 0.5 + 9);
-      this.grap = null; this.djSlow = false; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; this.jumping = false; this.wjLock = 0.16; this.wjDir = Math.sign(this.vx) || this.face; this.wjKickOverride = Math.abs(this.vx);
+      const k = d > 0.01 ? 1 / d : 0; this.vx = (G.vx || dx * k * M.grappleSpeed) * 0.5; this.vy = Math.max(16, (G.vy || 0) * 0.5 + 11);
+      this.grap = null; this.djSlow = false; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; this.jumping = false; this.wjLock = 0; this.wjDir = Math.sign(this.vx) || this.face; this.flingV = this.vx; this.flingT = 0.5; this.coyote = 0.18; // keep the pull's momentum; a jump right after letting go is a full jump
       g.parts.burst(h.x, h.y, 10, { c: [1, 0.9, 0.6], sp: 5, glow: true }); return;
     }
     const sp = M.grappleSpeed; G.vx = dx / d * sp; G.vy = dy / d * sp; this.vx = G.vx; this.vy = G.vy;
