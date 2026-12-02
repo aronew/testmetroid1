@@ -125,7 +125,10 @@ export class Room {
     drawWang(back, bwAt, [0.3, 0.35, 0.52], (i, j) => { const f = (x, y) => { const a = adist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; return 1 - Math.min(0.45, a * 0.07); }; return [f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j)]; }, true);
     const tiles = L.tiles.makeStatic();
     const RG = biome.art.gain;   // rock gain: the tilesets are painted dark, lift them so interiors keep readable texture
-    drawWang(tiles, (x, y) => this.rock(x, y), [RG, RG, RG * 1.04], (i, j) => [shade(i - 1, j - 1), shade(i, j - 1), shade(i, j), shade(i - 1, j)]);
+    // low-frequency brightness drift so long surfaces and walls never read as one uniform stripe
+    const hs = hashStr(this.id) % 1000; const drift = (x, y) => 0.86 + 0.14 * (Math.sin(x * 0.23 + hs) * 0.6 + Math.sin(x * 0.071 - y * 0.13 + hs * 0.3) * 0.4 + Math.sin(y * 0.19 + x * 0.05) * 0.3);
+    const sv = (x, y) => shade(x, y) * drift(x, y);
+    drawWang(tiles, (x, y) => this.rock(x, y), [RG, RG, RG * 1.04], (i, j) => [sv(i - 1, j - 1), sv(i, j - 1), sv(i, j), sv(i - 1, j)]);
     // deep rock: a large wrapping strata texture fades in over the repeating interior tile, darker with depth
     const art = biome.art, SA = [0, 0, 0.55, 1, 1, 1, 1, 1], SB = [1, 1, 1, 0.98, 0.92, 0.86, 0.8, 0.76];
     const sa = (x, y) => ramp(SA, dAt(x, y)), sb = (x, y) => ramp(SB, dAt(x, y));
