@@ -8,6 +8,30 @@ const _q = typeof location !== 'undefined' ? new URLSearchParams(location.search
 export const PAINTED = _q.get('art') === 'painted';
 export const HD = PAINTED ? Math.max(3, Math.min(6, Math.round(+(_q.get('hd') || 6)))) : 1;
 export const VIEW_W = 320, VIEW_H = 180;
+// Painted-mode depth model (decoded values): a perspective camera 38.1 units from the play plane, so a piece at depth z
+// scrolls and scales by f = 38.1 / (38.1 + z) (z > 0 behind the play plane, z < 0 in front). Brightness by depth, no fog:
+// 1.0 up to z 3, 0.6 at 10, 0.5 at 20, 0.4 at 40 and beyond. Everything behind the blur plane (z 9.4) is drawn into a
+// 360 px tall target, blurred, and laid behind the sharp layers.
+export const DEPTH = {
+  cam: 38.1, blurZ: 9.4, blurH: 360,
+  // band: z range, share of all pieces, slices it draws into
+  bands: {
+    nearFg: { z: [-14, -5], share: 0.12, slices: [-12, -8, -6], black: 0.84 },
+    fg: { z: [-5, -0.5], share: 0.28, slices: [-4, -2.5, -1.5, -0.8] },
+    play: { z: [-0.5, 0.5], share: 0.22 },
+    nearBg: { z: [0.5, 5], share: 0.19, slices: [0.8, 1.5, 2.5, 4] },
+    midBg: { z: [5, 12], share: 0.11, slices: [6, 8, 9, 11] },
+    farBg: { z: [12, 30], share: 0.06, slices: [14, 18, 24, 30] },
+    backdrop: { z: [30, 60], share: 0.03, slices: [45] },
+  },
+  pieceH: [48, 112],          // on-screen height, 3-7 tiles
+  fgEdge: 0.7,                // foreground pieces on rock edges (65-75%)
+  mirror: 0.5, rotate: 0.7,   // about half mirrored, most rotated
+};
+DEPTH.slices = Object.values(DEPTH.bands).flatMap(b => b.slices || []);
+export const depthF = z => DEPTH.cam / (DEPTH.cam + z);
+export const depthTint = z => z <= 3 ? 1 : z <= 10 ? 1 - 0.4 * (z - 3) / 7 : z <= 20 ? 0.6 - 0.1 * (z - 10) / 10 : z <= 40 ? 0.5 - 0.1 * (z - 20) / 20 : 0.4;
+
 export const VIEW_TW = VIEW_W / TILE, VIEW_TH = VIEW_H / TILE;
 export const STEP = 1 / 120;
 

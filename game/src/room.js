@@ -1,6 +1,7 @@
 // One room: collision grid from the kit's terrain rows, surface flags, hazards, camera boxes, and the
 // static art built over the collision (corner-wang tiles, a recessed back wall, props, parallax layers).
-import { TILE, VIEW_W, VIEW_H, BIOME_TINT } from './config.js';
+import { TILE, VIEW_W, VIEW_H, BIOME_TINT, DEPTH, depthF, depthTint } from './config.js';
+import { THREE } from './gfx.js';
 
 export const AIR = 0, SOLID = 1, SPIKE = 2, SEAL = 3, BREAK = 4, LGATE = 5;
 
@@ -85,6 +86,7 @@ export class Room {
     const R = rng(hashStr(this.id)); this.rand = R;
     this.gridBytes = new Uint8Array(W * H); this._fillGrid(); gfx.setGrid(this.gridBytes, W, H);
     for (const k of ['bg0', 'bg1', 'bg2', 'back', 'tiles', 'front', 'fg']) L[k].clearStatics();
+    for (const l of gfx.depth) l.clearStatics();
 
     // chamfer distance fields: rock -> nearest open cell, and open -> nearest rock (round contours, not diamonds)
     const chamfer = zero => { const d = new Float32Array(W * H).fill(99); for (let i = 0; i < W * H; i++) if (zero(i % W, (i / W) | 0)) d[i] = 0;
@@ -92,7 +94,7 @@ export class Room {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; rel(i, x, y, -1, 0, 1); rel(i, x, y, 0, -1, 1); rel(i, x, y, -1, -1, 1.41); rel(i, x, y, 1, -1, 1.41); }
       for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; rel(i, x, y, 1, 0, 1); rel(i, x, y, 0, 1, 1); rel(i, x, y, 1, 1, 1.41); rel(i, x, y, -1, 1, 1.41); }
       return d; };
-    const dist = chamfer((x, y) => !this.rock(x, y));
+    const dist = chamfer((x, y) => !this.rock(x, y)); this.rockDist = dist;
     const dAt = (x, y) => dist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)];
     const SHADE = [1, 1, 0.86, 0.74, 0.64, 0.58, 0.54, 0.5];
     const ramp = (T, v) => { const f = Math.min(6.999, Math.max(0, v)), i = Math.floor(f); return T[i] + (T[i + 1] - T[i]) * (f - i); };
@@ -194,7 +196,8 @@ export class Room {
     const objNear = (x, y) => d.objects.some(o => o.x !== undefined && o.k !== 'enemy' && o.k !== 'rmark' && Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 4);
     const frontS = L.front.makeStatic(), backS = back;
     const jit = k => { const j = 0.94 + R() * 0.12; return [k[0] * j, k[1] * j * (0.98 + R() * 0.04), k[2] * j]; };
-    const place = (st, p, x, y, o = {}) => { const px = Math.round(x * TILE - p.w / 2), py = o.ceil ? Math.round(y * TILE - p.h) : Math.round(y * TILE);
+    let nPlay = 0;   // play-plane coverage (px²): the depth bands are sized from it
+    const place = (st, p, x, y, o = {}) => { nPlay += p.w * p.h; const px = Math.round(x * TILE - p.w / 2), py = o.ceil ? Math.round(y * TILE - p.h) : Math.round(y * TILE);
       // contact shadow: a two-row dark band under anything standing on the floor
       if (!o.ceil && p.kind !== 'bg') { const sw = Math.max(6, Math.round(p.w * 0.8)); st.quad(gfx.white, 0, 0, 1, 1, Math.round(x * TILE - sw / 2), py, sw, 1, { color: [0.02, 0.02, 0.05], alpha: 0.55 }); st.quad(gfx.white, 0, 0, 1, 1, Math.round(x * TILE - sw / 2) + 2, py + 1, sw - 4, 1, { color: [0.02, 0.02, 0.05], alpha: 0.3 }); }
       st.quad(p.tex, 0, 0, p.w, p.h, px, py - (o.sink || 0), p.w, p.h, { color: o.color, flipX: o.flip, alpha: o.alpha }); };
@@ -232,17 +235,21 @@ export class Room {
 
     // ---- parallax
     const roomPxW = W * TILE, roomPxH = H * TILE;
+    // painted: every layer sits at a depth z, scrolls (both axes) at f(z) and takes the depth brightness
+    const PZ = !!(biome.painted && gfx.depth.length), tz = z => { const b = depthTint(z); return [b, b, b]; };
     const far = biome.layers.bg_far;
     if (far) {
-      const st = L.bg0.makeStatic(), iw = far.image.width / (far.k || 1), ih = far.image.height / (far.k || 1); const p = 0.12;
+      const st = L.bg0.makeStatic(), iw = far.image.width / (far.k || 1), ih = far.image.height / (far.k || 1); const p = PZ ? depthF(L.bg0.z) : 0.12;
       L.bg0.parallaxY = Math.min(p, (ih - VIEW_H - 4) / Math.max(1, roomPxH - VIEW_H)); L.bg0.parallax = p;
-      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8; let k = 0; for (let x = -4; x < span; x += iw) st.quad(far, 0, 0, iw, ih, x, -2, iw, ih, { flipX: (k++ & 1) === 1 }); st.finish();
+      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8; let k = 0; for (let x = -4; x < span; x += iw) st.quad(far, 0, 0, iw, ih, x, -2, iw, ih, { flipX: (k++ & 1) === 1, color: PZ ? tz(L.bg0.z) : undefined }); st.finish();
     }
     // mid and near strips: one row per screen-height of travel, so two copies are never stacked in view.
     // The mid row is a flat fog-coloured silhouette, the near row keeps its texture but sits in shadow.
     const strip = (layer, t, p, yoff, o) => {
-      if (!t) return; const st = L[layer].makeStatic(), iw = t.image.width / (t.k || 1), ih = t.image.height / (t.k || 1); L[layer].parallax = p; L[layer].parallaxY = p * 0.6;
-      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8, vspan = (roomPxH - VIEW_H) * p * 0.6;
+      if (!t) return; const st = L[layer].makeStatic(), iw = t.image.width / (t.k || 1), ih = t.image.height / (t.k || 1);
+      if (PZ) { p = depthF(L[layer].z); o = { color: tz(L[layer].z) }; }
+      const py = PZ ? p : p * 0.6; L[layer].parallax = p; L[layer].parallaxY = py;
+      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8, vspan = (roomPxH - VIEW_H) * py;
       const rows = Math.max(1, Math.round(vspan / 300) + 1), gap = rows > 1 ? Math.max(290, vspan / (rows - 1)) : 0;
       for (let ry = 0; ry < rows; ry++) { const y = yoff + ry * gap; const sh = (ry * 197 + (hashStr(this.id) % 211)) % iw; for (let x = -sh - 8; x < span; x += iw) st.quad(t, 0, 0, iw, ih, x, y, iw, ih, o); }
       st.finish();
@@ -251,15 +258,87 @@ export class Room {
     strip('bg1', biome.layers.bg_mid, 0.3, 14, { color: sil, flash: -5 });
     strip('bg2', biome.layers.bg_near, 0.55, -34, { color: [0.3, 0.32, 0.42], flash: -4 });
     // foreground: the bottom strip, plus sparse flat silhouettes of large props that slide past in front of the play plane
-    const fgT = biome.layers.fg || biome.layers.bg_near; const FP = 1.35, fgCol = [fg0[0] * 0.22 + 0.01, fg0[1] * 0.22 + 0.01, fg0[2] * 0.26 + 0.02];
+    const fgT = biome.layers.fg || biome.layers.bg_near; const FP = PZ ? depthF(L.fg.z) : 1.35, fgCol = [fg0[0] * 0.22 + 0.01, fg0[1] * 0.22 + 0.01, fg0[2] * 0.26 + 0.02];
     { const st = L.fg.makeStatic(); L.fg.parallax = FP; L.fg.parallaxY = FP;
-      if (fgT) { const iw = fgT.image.width / (fgT.k || 1), ih = fgT.image.height / (fgT.k || 1); const span = (roomPxW - VIEW_W) * FP + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: fgCol }); }
+      if (fgT) { const iw = fgT.image.width / (fgT.k || 1), ih = fgT.image.height / (fgT.k || 1); const span = (roomPxW - VIEW_W) * FP + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: PZ ? [0, 0, 0] : fgCol }); }
       st.finish(); }
+    if (PZ) this._depthPieces(biome, tint, floors, ceils, nPlay);
 
     // ambient motes
     const area = W * H; const nm = Math.min(260, Math.round(area / 22));
     for (let i = 0; i < nm; i++) this.motes.push({ x: R() * W, y: R() * H, p: R() * 6.28, s: 0.2 + R() * 0.6, z: R() });
     // a few shafts of light from tall ceilings
     this.shafts = []; for (const [x, y] of ceils) { let room = 0; while (room < 14 && this.cell(x, y - room) === AIR) room++; if (room >= 10 && R() < 0.02) this.shafts.push({ x: x + 0.5, y: y + 1, h: room, w: 3 + R() * 3 }); }
+  }
+
+  // Painted depth model. Pieces (the pack's props) go into the six bands around the play plane in the decoded shares,
+  // sized from the number of play-plane pieces. Each is 3-7 tiles tall on screen whatever its depth, about half are
+  // mirrored and most are rotated a little about their anchor. Foreground pieces sit mostly on rock edges (sunk into the
+  // rock so the walkway stays clear), the rest over the rock mass, background pieces fill the open caves (standing on the floor below or hanging from
+  // the ceiling above). Near-foreground pieces are mostly pure black silhouettes. A few soft haze cards sit at mid depth.
+  _depthPieces(biome, tint, floors, ceils, nPlay) {
+    const gfx = this.game.gfx, W = this.w, H = this.h, R = rng(hashStr(this.id + ':depth')), ad = this.airDist;
+    const pool = names => names.map(n => biome.props.find(p => p.name === n)).filter(Boolean);
+    const stand = pool(['floor_c', 'floor_big_a', 'floor_big_b', 'bg_a']), hang = pool(['ceil_a', 'ceil_b']);
+    if (!stand.length) return;
+    const pick = a => a[Math.floor(R() * a.length)], lerp = (a, b, t) => a + (b - a) * t;
+    const sts = new Map(), stOf = z => { const l = gfx.layers['z' + z]; let st = sts.get(l); if (!st) { st = l.makeStatic(); sts.set(l, st); } return st; };
+    const walls = [], open = [], mass = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (this.rock(x, y) && this.rockDist[y * W + x] >= 2) mass.push([x, y]);
+      if (this.cells[y * W + x] !== AIR) continue;
+      if (this.rock(x - 1, y)) walls.push([x, y, -1]); if (this.rock(x + 1, y)) walls.push([x, y, 1]);
+      if (ad[y * W + x] >= 3) open.push([x, y]);
+    }
+    const air = open.length ? open : floors;
+    // draw one piece: anchor (world px) projected onto the slice's layer, base at the anchor, rotated about it
+    const put = (z, p, ax, ay, o) => {
+      const f = depthF(z), lx = ax * f + VIEW_W / 2 * (1 - f), ly = ay * f + VIEW_H / 2 * (1 - f);
+      const [h0, h1] = DEPTH.pieceH; let hs = lerp(h0, h1, R()); if (z < 0) hs = Math.min(hs, Math.max(h0, p.h * 2.5));   // sharp pieces: keep upscaling modest
+      const s = hs / p.h, w = p.w * s, sink = o.sink * hs;
+      const rot = (o.rot || 0) + (R() < DEPTH.rotate ? (R() - 0.5) * 0.52 : 0);
+      const black = z < -5 && R() < DEPTH.bands.nearFg.black, b = depthTint(z);
+      const top = o.hang; const bx = lx - w / 2, by = top ? ly - hs + sink : ly - sink;
+      stOf(z).quad(p.tex, 0, 0, p.w, p.h, bx, by, w, hs, { flipX: R() < DEPTH.mirror, rot, rcx: lx, rcy: ly, color: black ? [0, 0, 0] : [b, b, b], flash: black ? -1 : 0 });
+    };
+    // the play plane's pieces in units of one depth piece: its prop coverage over the mean coverage of a 3-7 tile piece
+    const asp = stand.reduce((a, p) => a + p.w / p.h, 0) / stand.length, hm = (DEPTH.pieceH[0] + DEPTH.pieceH[1]) / 2;
+    const Np = Math.max(2, nPlay / (hm * hm * asp)), per = Np / DEPTH.bands.play.share; this.depthStats = { play: +Np.toFixed(1) };
+    for (const b of Object.values(DEPTH.bands)) {
+      if (!b.slices) continue;
+      const n = Math.round(per * b.share); this.depthStats[b.slices.join('/')] = n;
+      for (let i = 0; i < n; i++) {
+        const z = pick(b.slices);
+        if (z < 0) {
+          if (R() < DEPTH.fgEdge) {   // on a rock edge: a floor (standing), a ceiling (hanging) or a wall (growing sideways)
+            const r = R();
+            if (r < 0.5 && floors.length) { const [x, y] = pick(floors); put(z, pick(stand), (x + 0.5) * TILE, y * TILE, { sink: lerp(0.45, 0.75, R()) }); }
+            else if (r < 0.75 && ceils.length && hang.length) { const [x, y] = pick(ceils); put(z, pick(hang), (x + 0.5) * TILE, (y + 1) * TILE, { hang: true, sink: lerp(0.45, 0.75, R()) }); }
+            else if (walls.length) { const [x, y, sd] = pick(walls); put(z, pick(stand), (sd < 0 ? x : x + 1) * TILE, (y + 0.5) * TILE, { rot: sd < 0 ? -Math.PI / 2 : Math.PI / 2, sink: lerp(0.45, 0.75, R()) }); }
+          } else if (mass.length) { const [x, y] = pick(mass); put(z, pick(stand), (x + R()) * TILE, y * TILE, { sink: 0.5 }); }   // over the rock mass, clear of the play space
+          continue;
+        }
+        // background: in the open caves, on the floor below or hanging from the ceiling above
+        const [x, y] = pick(air); let dn = 0, up = 0;
+        while (dn < 40 && !this.rock(x, y - dn - 1) && y - dn > 0) dn++;
+        while (up < 40 && !this.rock(x, y + up + 1) && y + up < H - 1) up++;
+        const cx = (x + R()) * TILE;
+        if (hang.length && up < dn && R() < 0.6) put(z, pick(hang), cx, (y + up + 1) * TILE, { hang: true, sink: lerp(0.1, 0.3, R()) });
+        else put(z, pick(stand), cx, (y - dn) * TILE, { sink: lerp(0.1, 0.3, R()) });
+      }
+    }
+    // soft haze cards at mid depth (the model has no fog; haze is sprite cards)
+    if (!gfx._haze) {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      const t = gfx.canvasTexture(c); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; gfx._haze = t;
+    }
+    const hc = tint.fog.map(v => Math.min(1, v * 1.6 + 0.08)), nh = Math.max(2, Math.round(W * H / 500));
+    for (let i = 0; i < nh && air.length; i++) {
+      const z = pick([8, 11, 14, 18, 24]), f = depthF(z), [x, y] = pick(air), w = lerp(160, 340, R()), h = w * lerp(0.35, 0.6, R());
+      const lx = (x + 0.5) * TILE * f + VIEW_W / 2 * (1 - f), ly = (y + 0.5) * TILE * f + VIEW_H / 2 * (1 - f);
+      stOf(z).quad(gfx._haze, 0, 0, 128, 128, lx - w / 2, ly - h / 2, w, h, { color: hc, alpha: lerp(0.08, 0.18, R()) });
+    }
+    for (const st of sts.values()) st.finish();
   }
 }

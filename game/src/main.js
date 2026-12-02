@@ -79,8 +79,12 @@ class Game {
     await this.spawnObjects(); this.snapCam();
     // environment from the kit's biome look
     const look = data.look, amb = hexRgb(look.ambient || '#888888'), k = (look.intensity || 0.8) * (room.dark ? 0.34 : 0.74), tint = room.tint, e = this.gfx.env;
-    e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08].map(v => v * (PAINTED ? 1.3 : 1));   // painted art is drawn for full brightness e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.8 : 1.15); e.bgTint = room.dark ? [0.5, 0.52, 0.62] : [0.98, 1.0, 1.08];
-    e.sat = Math.min(1.15, (look.saturation || 0.8) + 0.28); e.grade = look.gradeCurve || null; e.fgTint = [0.5, 0.5, 0.6]; e.vignette = room.dark ? 0.5 : 0.26; e.bloom = 0.8;
+    e.ambient = [amb[0] * k * 0.9, amb[1] * k * 0.95, amb[2] * k * 1.08].map(v => v * (PAINTED ? 1.3 : 1));   // painted art is drawn for full brightness
+    e.fog = tint.fog; e.fogAmt = tint.fogAmt * (room.dark ? 0.8 : 1.15); e.bgTint = room.dark ? [0.5, 0.52, 0.62] : [0.98, 1.0, 1.08];
+    e.sat = Math.min(1.15, (look.saturation || 0.8) + 0.28); e.grade = look.gradeCurve || null; e.fgTint = [0.5, 0.5, 0.6];
+    // painted: the decoded depth model has no fog; depth brightness is baked into each piece and lit like the play plane
+    if (PAINTED) { e.fog = [0, 0, 0]; e.fogAmt = 0; e.bgTint = e.ambient.map(v => Math.min(1, v)); e.fgTint = e.bgTint; }
+    e.vignette = room.dark ? 0.5 : 0.26; e.bloom = 0.8;
     this.audio.setBiome(data.biome, room.dark);
     const z = this.zoneOf(room.zone); if (z && prev && prev.zone !== room.zone) { this.hud.areaTitle(z.name, this.save.zoneSeen[z.id] ? '' : 'new region'); this.save.zoneSeen[z.id] = 1; }
     this.fade = 0; this.fadeTo = 1; this.persist();

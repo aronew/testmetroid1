@@ -2,7 +2,7 @@
 // lit world, shadow-casting lights, emissive glow, foreground), composited with fog, then bloomed,
 // graded and upscaled to the window.
 import * as THREE from '../vendor/three.module.min.js';
-import { TILE, VIEW_W, VIEW_H, PAINTED, HD } from './config.js';
+import { TILE, VIEW_W, VIEW_H, PAINTED, HD, DEPTH, depthF } from './config.js';
 
 export { THREE };
 const RT_W = VIEW_W + 2, RT_H = VIEW_H + 2;   // 1px border so the upscale can scroll by sub-pixels
@@ -182,7 +182,7 @@ void main(){
   // thin near fog over everything
   c = mix(c, uFog, uFogAmt * 0.16 * f2 * (1.0 - 0.6 * w.a));
   vec4 g = texture2D(tGlow, vUv); c += min(g.rgb, vec3(0.75));
-  vec4 fg = texture2D(tFg, vUv); c = mix(c, fg.rgb * uFgTint, fg.a);
+  vec4 fg = texture2D(tFg, vUv); c = mix(c, fg.rgb / max(fg.a, 0.004) * uFgTint, fg.a);   // the target holds premultiplied colour
   gl_FragColor = vec4(c, 1.0);
 }`;
 const BLUR_FS = `
@@ -247,6 +247,15 @@ export class Gfx {
       glow: L('glow', { add: true }), fg: L('fg', { parallax: 1.35 }), hud: L('hud', { parallax: 0 }),
     };
     this.bgList = ['bg0', 'bg1', 'bg2']; this.worldList = ['back', 'tiles', 'obj', 'ent', 'front'];
+    // painted: one layer per depth slice, scrolling at f(z); the room's parallax strips get depths too
+    this.depth = [];
+    if (PAINTED) {
+      for (const z of DEPTH.slices) { const l = L('z' + z, { parallax: depthF(z) }); l.z = z; l.parallaxY = depthF(z); this.layers[l.name] = l; this.depth.push(l); }
+      const zs = { bg0: 60, bg1: 20, bg2: 12, fg: -9.9 }; for (const n in zs) { this.layers[n].z = zs[n]; this.depth.push(this.layers[n]); }
+      this.depth.sort((a, b) => b.z - a.z);   // far to near
+      const bh = DEPTH.blurH, bw = Math.round(RT_W * bh / RT_H);
+      this.rtBlur = rt(bw, bh, true); this.rtBlur2 = rt(bw, bh, true); this.blurSize = [bw, bh];
+    }
     const PW = RT_W * HD, PH = RT_H * HD;   // physical target size; the cameras stay in world px
     this.rtBg = rt(PW, PH, PAINTED); this.rtWorld = rt(PW, PH, PAINTED); this.rtLight = rt(PW, PH, PAINTED); this.rtGlow = rt(PW, PH, PAINTED); this.rtFg = rt(PW, PH, PAINTED);
     this.rtComp = rt(PW, PH, true); this.rtB1 = rt(RT_W >> 1, RT_H >> 1, true); this.rtB2 = rt(RT_W >> 1, RT_H >> 1, true); this.rtB3 = rt(RT_W >> 2, RT_H >> 2, true); this.rtB4 = rt(RT_W >> 2, RT_H >> 2, true);
@@ -306,14 +315,28 @@ export class Gfx {
     const ix = snap(camX), iy = snap(camY), fx = camX - ix, fy = camY - iy;
     const layerCam = L => { this._cam(snap(ix * L.parallax + L.offX) - 1, snap(iy * (L.parallaxY ?? L.parallax) + L.offY) - 1); };
     r.setClearColor(0x000000, 0);
-    r.setRenderTarget(this.rtBg); r.setClearColor(0x05060a, 1); r.clear();
-    for (const n of this.bgList) { layerCam(Ls[n]); r.render(Ls[n].scene, this.cam); }
+    if (PAINTED) {
+      // behind the blur plane: a 360 px tall target, blurred, then laid into the background; nearer background slices sharp on top
+      const bz = DEPTH.blurZ, b = this.blurMat.uniforms, [bw, bh] = this.blurSize;
+      r.setRenderTarget(this.rtBlur); r.setClearColor(0x05060a, 1); r.clear();
+      for (const l of this.depth) if (l.z > bz) { layerCam(l); r.render(l.scene, this.cam); }
+      b.uThresh.value = 0; b.tSrc.value = this.rtBlur.texture; b.uDir.value.set(1 / bw, 0); this._pass(this.blurMat, this.rtBlur2);
+      b.tSrc.value = this.rtBlur2.texture; b.uDir.value.set(0, 1 / bh); this._pass(this.blurMat, this.rtBlur);
+      b.tSrc.value = this.rtBlur.texture; b.uDir.value.set(0, 0); this._pass(this.blurMat, this.rtBg);
+      r.setClearColor(0x000000, 0);
+      for (const l of this.depth) if (l.z > 0 && l.z <= bz) { layerCam(l); r.render(l.scene, this.cam); }
+    } else {
+      r.setRenderTarget(this.rtBg); r.setClearColor(0x05060a, 1); r.clear();
+      for (const n of this.bgList) { layerCam(Ls[n]); r.render(Ls[n].scene, this.cam); }
+    }
     r.setRenderTarget(this.rtWorld); r.setClearColor(0x000000, 0); r.clear();
     this._cam(ix - 1, iy - 1);
     for (const n of this.worldList) r.render(Ls[n].scene, this.cam);
     r.setRenderTarget(this.rtLight); r.clear(); r.render(this.lightScene, this.cam);
     r.setRenderTarget(this.rtGlow); r.clear(); r.render(Ls.glow.scene, this.cam);
-    r.setRenderTarget(this.rtFg); r.clear(); layerCam(Ls.fg); r.render(Ls.fg.scene, this.cam);
+    r.setRenderTarget(this.rtFg); r.clear();
+    if (PAINTED) { for (const l of this.depth) if (l.z < 0) { layerCam(l); r.render(l.scene, this.cam); } }   // in front of the play plane, far to near
+    else { layerCam(Ls.fg); r.render(Ls.fg.scene, this.cam); }
     const cu = this.compMat.uniforms;
     cu.uBgTint.value.fromArray(e.bgTint); cu.uFog.value.fromArray(e.fog); cu.uAmbient.value.fromArray(e.ambient); cu.uFgTint.value.fromArray(e.fgTint);
     cu.uFogAmt.value = e.fogAmt; cu.uTime.value = time; cu.uCam.value.set(ix - 1, iy - 1);
