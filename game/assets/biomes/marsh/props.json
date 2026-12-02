@@ -46,5 +46,17 @@
 "w": 110,
 "h": 118,
 "glow": false
+},
+"light_a": {
+"kind": "light",
+"w": 24,
+"h": 40,
+"glow": true
+},
+"ceil_b": {
+"kind": "ceil",
+"w": 32,
+"h": 56,
+"glow": false
 }
 }

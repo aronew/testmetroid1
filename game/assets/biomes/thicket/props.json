@@ -28,5 +28,35 @@
 "w": 47,
 "h": 57,
 "glow": false
+},
+"ceil_a": {
+"kind": "ceil",
+"w": 32,
+"h": 62,
+"glow": false
+},
+"ceil_b": {
+"kind": "ceil",
+"w": 32,
+"h": 61,
+"glow": false
+},
+"light_a": {
+"kind": "light",
+"w": 24,
+"h": 42,
+"glow": true
+},
+"light_b": {
+"kind": "light",
+"w": 32,
+"h": 42,
+"glow": true
+},
+"bg_a": {
+"kind": "bg",
+"w": 127,
+"h": 119,
+"glow": false
 }
 }

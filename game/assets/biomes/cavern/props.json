@@ -52,5 +52,11 @@
 "w": 120,
 "h": 119,
 "glow": false
+},
+"floor_c": {
+"kind": "floor",
+"w": 32,
+"h": 32,
+"glow": false
 }
 }
