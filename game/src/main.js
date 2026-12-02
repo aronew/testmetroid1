@@ -23,7 +23,7 @@ class Game {
     this.enemies = []; this.objs = []; this.hooks = []; this.shots = []; this.projs = []; this.loot = []; this.shocks = []; this.rains = []; this.popups = [];
     this.cam = { x: 0, y: 0, sx: 0, sy: 0 }; this.stopT = 0; this.shakeT = 0; this.shakeA = 0; this.flashT = 0; this.flashD = 1; this.fade = 0; this.fadeTo = 1; this.hurtV = 0; this.cutscene = false; this.transition = null;
     this.fx = { hitstop: t => { this.stopT = Math.max(this.stopT, t); }, shake: (t, a) => { if (a >= this.shakeA || this.shakeT <= 0) { this.shakeT = t; this.shakeD = t; this.shakeA = a; } }, flash: (t, c) => { this.flashT = t; this.flashD = t; this.gfx.fx.flashCol = c || [1, 1, 1]; }, hurtFlash: () => { this.hurtV = 1; this.aberr = 0.012; } };
-    this.aberr = 0; this.debugAll = Q.has('all');
+    this.aberr = 0; this.debugAll = Q.has('all'); this.debugDraw = Q.has('debug');
   }
   async boot() {
     this.save = this.loadSave(); await this.assets.init(); this.proc = makeProcArt(this.gfx); this.hud = new Hud(this); this.hud.layout(); addEventListener('resize', () => this.hud.layout());
@@ -52,11 +52,11 @@ class Game {
     if (entry && typeof entry === 'object') { p.place(entry.x, entry.y); }
     else if (!entry && data.objects.some(o => o.k === 'bench')) { const b = data.objects.find(o => o.k === 'bench'); p.place(b.x - 1.5, b.y); }
     else {
-      const g = room.gateById[entry] || room.gates[0]; let x = g.x + 0.5, y = g.y;
+      const g = room.gateById[entry] || room.gates.find(g => g.dir === 'left' || g.dir === 'right') || room.gates[0]; let x = g.x + 0.5, y = g.y;
       if (g.dir === 'left') { x = 0.7; } else if (g.dir === 'right') { x = room.w - 0.7; } else if (g.dir === 'top') { y = room.h - 2.2; } else if (g.dir === 'bot') { y = 0.3; }
       const keepV = opts.vel; p.place(x, y);
       if (g.dir === 'left') { p.face = 1; p.vx = MOVE.run; } else if (g.dir === 'right') { p.face = -1; p.vx = -MOVE.run; }
-      else if (g.dir === 'bot') { p.vy = 27; p.jumping = false; p.onGround = false; if (keepV) p.vx = keepV.vx; this.autoWalk = null; }
+      else if (g.dir === 'bot') { p.vy = 34; p.jumping = false; p.onGround = false; if (keepV) p.vx = keepV.vx; this.autoWalk = null; }
       else if (g.dir === 'top') { p.vy = -6; }
       if (g.dir === 'left' || g.dir === 'right') this.autoWalk = { dir: g.dir === 'left' ? 1 : -1, t: 0.22 };
     }
@@ -96,10 +96,12 @@ class Game {
     await new Promise(r => setTimeout(r, 170)); await this.loadRoom(gate.to, gate.entry, { vel }); p.control = true; this.transition = false;
   }
 
+  // deterministic stepping for automated playtests: script = [[frames, 'right+jump'], ...]
+  sim(script) { const I = this.input; this.simulating = true; for (const [n, keys] of script) { for (let i = 0; i < n; i++) { I.virtual = {}; for (const k of (keys || '').split('+').filter(Boolean)) I.virtual[k] = true; I.poll(STEP); if (this.stopT > 0) this.stopT = 0; this.step(STEP); this.time += STEP; } } I.virtual = {}; this.simulating = false; const p = this.player; return { x: +p.x.toFixed(3), y: +p.y.toFixed(3), vx: +p.vx.toFixed(2), vy: +p.vy.toFixed(2), ground: p.onGround, hp: this.save.hp, room: this.room.id }; }
   // ------------------------------------------------------------------ frame loop
   frame(now) {
     requestAnimationFrame(t => this.frame(t)); let dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; if (this.forceDt) dt = this.forceDt;
-    this.input.poll(dt); this.audio.update(dt);
+    if (this.simulating) return; if (this.freeze) { this.render(1); return; } this.input.poll(dt); this.audio.update(dt);
     if (this.state === 'title') { this.time += dt; if (this.input.anyPressed) { this.audio.unlock(); this.state = 'play'; this.hud.start(false); const z = this.zoneOf(this.room.zone); this.hud.areaTitle(z.name, ''); } this.updateCamera(dt, true); this.render(1); return; }
     if (this.input.pressed.pause && !this.hud.dialog && !this.hud.mapOpen) { this.paused = !this.paused; this.hud.pause(this.paused); }
     if (this.input.pressed.map && !this.hud.dialog && !this.paused) this.hud.toggleMap();
@@ -328,6 +330,7 @@ class Game {
     for (const s of this.shocks) { const k = 1 - s.t / s.life; L.ent.quad(P.shock, 0, 0, 16, 24, Math.round(s.x * TILE - 8), Math.round(s.y * TILE), 16, Math.round(24 * (0.5 + k * 0.5)), { flipX: s.dir < 0, alpha: Math.min(1, k * 2) }); L.glow.quad(A.glow, 0, 0, 64, 64, s.x * TILE - 14, s.y * TILE - 6, 28, 28, { color: [0.9, 0.9, 1], alpha: 0.5 * k }); }
     for (const r of this.rains) { const fy = this._floorAt(r.x); if (r.t < 0.55) { const k = Math.max(0, r.t + 0.3); L.glow.quad(A.px, 0, 0, 1, 1, r.x * TILE - 1, fy * TILE, 2, (r.y - fy) * TILE, { color: [1, 0.3, 0.3], alpha: 0.25 + 0.3 * Math.abs(Math.sin(k * 18)) }); L.glow.quad(A.glow, 0, 0, 64, 64, r.x * TILE - 12, fy * TILE - 6, 24, 12, { color: [1, 0.4, 0.3], alpha: 0.6 }); } else if (r.cy !== undefined) { L.ent.quad(P.spear, 0, 0, 8, 32, r.x * TILE - 4, r.cy * TILE - 6, 8, 32, { color: acc }); L.glow.quad(P.spear, 0, 0, 8, 32, r.x * TILE - 4, r.cy * TILE - 6, 8, 32, { color: acc }); gfx.light(r.x, r.cy, 4, acc, 0.8, false); } }
     for (const q of this.popups) { const k = q.t / 0.18; if (k < 1) { const sz = (26 + 20 * k) * q.s; L.glow.quad(A.slashTex, 0, 0, 64, 64, q.x * TILE - sz / 2, q.y * TILE - sz / 2, sz, sz, { alpha: 1 - k, rot: q.rot, color: [1, 0.96, 0.9] }); L.glow.quad(A.glow, 0, 0, 64, 64, q.x * TILE - sz * 0.7, q.y * TILE - sz * 0.7, sz * 1.4, sz * 1.4, { alpha: 0.8 * (1 - k) }); gfx.light(q.x, q.y, 5, [1, 0.95, 0.85], 1 - k, false); } }
+    if (this.debugDraw) { for (let y = Math.floor(vy0); y <= vy1; y++) for (let x = Math.floor(vx0); x <= vx1; x++) if (room.solid(x, y)) L.ent.rect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2, [1, 0, 0], 0.25); L.ent.rect(p.x * TILE - 1, p.y * TILE - 1, 3, 3, [0, 1, 0]); for (const e of this.enemies) { L.ent.rect(e.x * TILE - 1, e.y * TILE - 1, 3, 3, [1, 1, 0]); L.ent.rect((e.x - e.w / 2) * TILE, e.y * TILE, e.w * TILE, e.h * TILE, [1, 1, 0], 0.3); } L.ent.rect((p.x - p.w / 2) * TILE, p.y * TILE, p.w * TILE, p.h * TILE, [0, 1, 0], 0.3); }
     this.parts.draw(); this.hud.draw();
     const f = gfx.fx; f.flash = this.flashT > 0 ? Math.min(0.85, this.flashT / (this.flashD || 1) * 0.8) : 0; f.fade = this.fade; f.hurt = this.hurtV * 0.9; f.aberr = this.aberr + (p.dead ? 0.004 : 0);
     gfx.render(camX, camY, t);

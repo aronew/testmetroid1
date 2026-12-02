@@ -1,0 +1,1 @@
+{"w":29,"h":23,"facing":"left","feet":[17,23],"body":[20,22],"anims":{"idle":{"row":0,"n":1,"fps":1,"loop":true},"move":{"row":1,"n":8,"fps":8.0,"loop":true},"attack":{"row":2,"n":8,"fps":12.0,"loop":false},"death":{"row":3,"n":8,"fps":10.0,"loop":false}}}

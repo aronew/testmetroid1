@@ -31,14 +31,32 @@
 },
 "ceil_a": {
 "kind": "ceil",
-"w": 32,
-"h": 64,
+"w": 12,
+"h": 58,
 "glow": false
 },
 "ceil_b": {
 "kind": "ceil",
 "w": 30,
 "h": 62,
+"glow": false
+},
+"light_a": {
+"kind": "light",
+"w": 26,
+"h": 47,
+"glow": true
+},
+"light_b": {
+"kind": "light",
+"w": 30,
+"h": 45,
+"glow": true
+},
+"bg_a": {
+"kind": "bg",
+"w": 68,
+"h": 115,
 "glow": false
 }
 }

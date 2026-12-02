@@ -1,0 +1,62 @@
+{
+"floor_a": {
+"kind": "floor",
+"w": 28,
+"h": 30,
+"glow": false
+},
+"floor_b": {
+"kind": "floor",
+"w": 29,
+"h": 31,
+"glow": false
+},
+"floor_c": {
+"kind": "floor",
+"w": 26,
+"h": 23,
+"glow": false
+},
+"floor_big_a": {
+"kind": "floor",
+"w": 41,
+"h": 55,
+"glow": false
+},
+"floor_big_b": {
+"kind": "floor",
+"w": 47,
+"h": 57,
+"glow": false
+},
+"ceil_a": {
+"kind": "ceil",
+"w": 32,
+"h": 64,
+"glow": false
+},
+"ceil_b": {
+"kind": "ceil",
+"w": 32,
+"h": 59,
+"glow": false
+},
+"light_a": {
+"kind": "light",
+"w": 27,
+"h": 40,
+"glow": true
+},
+"light_b": {
+"kind": "light",
+"w": 20,
+"h": 43,
+"glow": true
+},
+"bg_a": {
+"kind": "bg",
+"w": 128,
+"h": 125,
+"glow": false
+}
+}
