@@ -11,7 +11,7 @@ export const MOVE = {
   jumpSpeed: 18.6, jumpHold: 0.16, jumpMinHold: 0.04,
   djumpSpeed: 18.6 * 1.1, djumpHold: 0.08,
   dashSpeed: 28, dashTime: 0.1, dashCooldown: 0.425,
-  wjKick: 12, wjUp: 18.6, wjLock: 0.14, wallSlideMax: 5, wallSlideAccel: 24,
+  wjKick: 12, wjUp: 18.6, wjLock: 0.1, wjLockLong: 0.3, airAccel: 260, groundAccel: 140, wallSlideMax: 5, wallSlideAccel: 24,
   coyote: 0.06, buffer: 0.11,
   pogoSpeed: 20, bounce: 12,
   grappleRange: 13, grappleSpeed: 34,

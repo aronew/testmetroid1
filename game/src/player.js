@@ -104,13 +104,13 @@ export class Player {
     if (this.charging && this.onGround) target = ax * M.run * 0.35;
     if (this.wjLock > 0) { this.wjLock -= dt; target = this.wjDir * M.wjKick; }
     if (this.hurtT > 0) target = this.vx;
-    const acc = this.onGround ? 90 : 70; const dv = target - this.vx; this.vx += Math.sign(dv) * Math.min(Math.abs(dv), acc * dt * (Math.abs(target) > 0.1 || this.onGround ? 1 : 0.6));
+    const acc = this.onGround ? M.groundAccel : M.airAccel; const dv = target - this.vx; this.vx += Math.sign(dv) * Math.min(Math.abs(dv), acc * dt * (Math.abs(target) > 0.1 || this.onGround ? 1 : 0.15));
     if (ax && !atkLock && !busy && this.wjLock <= 0 && !this.atk) this.face = ax;
 
     // ---- jump
     if (ctrl && I.buffered('jump', M.buffer) && !busy) {
       if (this.onGround || this.coyote > 0) { this._jump(); }
-      else if (this.wall) { I.consume('jump'); this.vy = M.wjUp; this.jumpHold = M.jumpHold * 0.55; this.jumpT = 0; this.jumping = true; this.wjDir = -this.wall; this.wjLock = M.wjLock; this.vx = this.wjDir * M.wjKick; this.face = this.wjDir; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; g.audio.play('jump'); g.parts.burst(this.x + this.wall * 0.3, this.y + 0.6, 5, { c: [0.8, 0.8, 0.9], sp: 3 }); }
+      else if (this.wall) { I.consume('jump'); this.vy = M.wjUp; this.jumpHold = M.jumpHold * 0.55; this.jumpT = 0; this.jumping = true; this.wjDir = -this.wall; this.wjLock = ax === this.wall ? M.wjLock : M.wjLockLong; this.vx = this.wjDir * M.wjKick; this.face = this.wjDir; this.canDash = true; this.airJumps = this.has('doublejump') ? 1 : 0; g.audio.play('jump'); g.parts.burst(this.x + this.wall * 0.3, this.y + 0.6, 5, { c: [0.8, 0.8, 0.9], sp: 3 }); }
       else if (this.airJumps > 0) { I.consume('jump'); this.airJumps--; this.vy = M.djumpSpeed; this.jumpHold = M.djumpHold; this.jumpT = 0; this.jumping = true; this.djSlow = true; this.vx *= M.djumpAir; this.djT = 0; this.atk = null; g.audio.play('djump'); this.spawnFx('VFX_AirJump_Ring', this.x, this.y); this._play('DoubleJump'); g.parts.burst(this.x, this.y, 8, { c: [1, 0.9, 0.7], sp: 4, glow: true }); }
     }
     if (this.jumping) {
