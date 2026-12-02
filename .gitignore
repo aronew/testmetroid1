@@ -1,0 +1,6 @@
+node_modules/
+# The Seeker sprites are a paid asset pack (Primitive Pixels) whose licence forbids redistributing the art.
+# This repository is public, so the packed atlas is NOT committed. Rebuild it locally with:
+#   python3 tools/pack_seeker.py /path/to/Seeker_PRO Dream
+game/assets/seeker/
+*.zip

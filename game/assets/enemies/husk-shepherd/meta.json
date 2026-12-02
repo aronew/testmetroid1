@@ -1,0 +1,1 @@
+{"w":118,"h":119,"facing":"left","feet":[50,118],"body":[83,115],"anims":{"idle":{"row":0,"n":8,"fps":6.0,"loop":true},"move":{"row":1,"n":8,"fps":8.0,"loop":true},"attack":{"row":2,"n":8,"fps":10.0,"loop":false},"attack2":{"row":3,"n":8,"fps":10.0,"loop":false},"attack3":{"row":4,"n":8,"fps":10.0,"loop":false},"death":{"row":5,"n":8,"fps":10.0,"loop":false}}}

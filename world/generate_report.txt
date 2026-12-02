@@ -1,0 +1,107 @@
+The Sleeping Reach (200 rooms, 10 zones, 4 movement abilities, 2 combat abilities): seed 25 (0 rejected attempts)
+                                                        +---+---+---+---+---+
+                                                        |rrrrrrrrrrrrrrrrrrr|
+                                                        +rrr+rrr+rrr+rrr+rrr+
+                                                        |rrrrrrrrrrrrrrrrrrr|
+                                                        +rrr+rrr+rrr+rrr+rrr+
+                                                        |rrrrrrrrrrrrrrrrrrr|
+                                                        +rrr+rrr+rrr+rrr+rrr+---+
+                                                        |rrrrrrrrrrrrrrrrrrr rXr|
+                                                    +---+- -+---+- -+---+- -+rrr+
+                                                    |rrrrrrrrrrr|rrrrrrr|rBr rrr|
+                                                    +rrr+rrr+rrr+rrr+rrr+rrr+---+---+---+---+---+
+                                                    |rrrrrrrrrrr|rrrrrrr rrr|   |rBr rrr rSrrrrr|
+                                                    +---+- -+---+rrr+rrr+---+---+- -+---+rrr+rrr+
+                                                    |rrrrrrrrrrr|rrrrrrr rArrrrr rrr|r$r rrrrrrr|
+                                                    +---+---+- -+---+---+- -+---+- -+---+---+---+
+                                                    |rrr rrr rrrrrrrrrrrrrrr rrr|rAr|
+            +---+---+                               +rrr+---+- -+---+-!-+---+- -+rrr+
+            |cXccccc|                               |rrr rrr rrrrrrr|eBeeeee!rrr rrr|
+            +- -+---+                               +rrr+---+rrr+rrr+eee+eee+- -+rrr+
+            |cBc|c$c|                               |rrr|   |rrrrrrr!eeeeeee|rrr rrr|
+            +ccc+ccc+                               +---+   +---+---+eee+eee+- -+---+
+            |ccc|ccc|                                       |e$e|   |eeeeeee!rrr|
+            +ccc+- -+---+---+---+---+---+---+---+       +---+eee+---+eee+eee+---+---+---+---+---+
+            |ccc cAccccccccc cSccccc c$ccccccccc|       |eee|eee|eBe eeeeeee|eXe|tXttttttttttttt|
+            +ccc+---+---+---+ccc+ccc+---+---+---+       +eee+eee+- -+---+- -+- -+---+---+- -+---+
+            |ccc|   |ccc ccc ccccccc|                   |eee|eee|eee|eSe|eee|eBe eee|tBttttt|
+            +---+---+ccc+- -+---+- -+                   +eee+- -+eee+eee+eee+---+- -+ttt+ttt+
+            |c$ccccc ccc|ccc cAc|ccc|                   |eee eee|eee eee eee eAe eee|ttttttt|
+            +---+---+ccc+---+ccc+ccc+---+---+           +eee+---+eee+- -+---+eee+- -+ttt+ttt+
+                    |ccc c$c|ccc ccc|ttttttt|           |eee eBe eee!eAe|e$e eee|eTe|ttttttt|
+                +---+- -+---+ccc+- -+ttt+ttt+---+       +---+-!-+eee+eee+---+eee+-!-+- -+---+---+---+---+
+                |cBccccccccc|ccc|ccc|ttttttt|tSt|           |ttt|eee|eee e$e|eee|ttttttt|ttt tGttttttttt|
+                +ccc+ccc+ccc+---+- -+- -+- -+ttt+---+---+---+ttt+- -+---+---+-!-+---+- -+- -+---+---+---+
+                |ccccccccccc cBccccc!ttt|ttt ttt tTttttttttt|ttt|eee!tBttttttttttttt|tAttttt|
+                +ccc+ccc+ccc+---+---+---+ttt+---+---+---+---+- -+---+ttt+ttt+ttt+ttt+ttt+ttt+
+                |ccccccccccc|           |ttt ttttttt tAttttttttttttt ttttttttttttttt ttttttt|
+                +ccc+ccc+ccc+---+---+---+ttt+ttt+ttt+ttt+ttt+ttt+ttt+---+---+---+- -+ttt+ttt+
+                |ccccccccccc cBccccccccc|ttt|ttttttt|ttttttttttttttt|ttttttttttttttt|ttttttt|
+            +---+---+---+---+---+---+- -+- -+---+---+ttt+ttt+ttt+ttt+ttt+ttt+ttt+ttt+ttt+ttt+
+            |c$ccccccccccccccccc ccc ccc|tBt|       |ttttttttttttttt|ttttttttttttttt|ttttttt|
+            +---+---+---+---+---+---+---+ttt+---+---+---+- -+---+---+ttt+ttt+ttt+ttt+---+- -+
+                            |t$ttttttttt ttt ttttttttttttttt!mBm|   |ttttttttttttttt|ttt ttt|
+                +---+---+---+---+---+---+---+-!-+---+-!-+---+mmm+---+ttt+ttt+ttt+ttt+ttt+ttt+
+                |lll lllllll lBlllllllllllll mmm mXmmmmmmmmm mmm|t$t ttttttttttttttt|ttt|ttt|
+                +- -+---+---+- -+- -+-!-+---+---+---+---+---+mmm+---+---+-!-+---+- -+ttt+ttt+
+                |lAl|       |lll|lSl lll|                   |mmm mmm mmm|mAmmmmm|ttt ttt|ttt|
+                +lll+       +lll+---+- -+---+---+---+---+---+---+---+mmm+mmm+mmm+---+---+ttt+
+                |lll|       |lll lll|mmmmmmm mmmmmmmmmmmmmmm mmmmmmm mmm|mmmmmmm|mmmmmmm|ttt|
+                +lll+       +- -+- -+- -+---+mmm+mmm+mmm+mmm+---+- -+---+mmm+mmm+mmm+mmm+---+
+                |lll|       |lllllllllll|   |mmmmmmmmmmmmmmm mmm|mmm m$m|mmmmmmm mmmmmmm|mmm|
+                +lll+       +lll+lll+lll+---+---+---+---+---+mmm+mmm+---+- -+---+mmm+mmm+mmm+
+                |lll|       |lllllllllll|lllllllllllllllllll|mmm|mmm mBm m@mmmmm mmmmmmm mmm|
+                +---+       +lll+lll+lll+lll+lll+lll+lll+lll+mmm+---+- -+---+---+mmm+mmm+mmm+
+                            |lllllllllll|lllllllllllllllllll|mmm mTm mSm|ggg ggg!mmmmmmm|mmm|
+                            +lll+lll+lll+lll+lll+lll+lll+lll+---+---+---+- -+---+- -+---+mmm+
+                            |lllllllllll|lllllllllllllllllll|g$ggggggggg ggggggg|mAm!mBm mmm|
+                        +---+---+---+- -+lll+lll+lll+lll+lll+---+---+---+ggg+ggg+mmm+- -+---+
+                        |lBlllllllllllll lllllllllllllllllll|           |ggggggg|mmm|mmm|
+                        +lll+lll+lll+lll+-!-+---+---+---+- -+---+---+   +ggg+ggg+mmm+mmm+
+                        |lllllllllllllll|qBqqqqq qqq|lGlllll|gAggggg|   |ggggggg|mmm|mmm|
+                        +lll+lll+lll+lll+qqq+qqq+- -+lll+lll+ggg+ggg+---+ggg+ggg+mmm+mmm+
+                        |lllllllllllllll|qqqqqqq|q$q|lllllll|ggggggg gTg ggggggg!mmm|mmm|
+                    +---+-!-+---+-!-+---+---+- -+---+lll+lll+ggg+ggg+---+- -+---+---+mmm+---+---+---+
+                    |qqqqqqq qqq qqqqqqq|qqq qqq qqq|lllllll|ggggggg|   |ggggggg ggg!mmm mmm mGmmmmm|
++---+---+---+---+---+---+- -+- -+- -+---+qqq+qqq+- -+lll+lll+ggg+ggg+---+- -+---+---+---+---+---+---+
+|qSq qqq qqqqqqqqqqqqqqq qAqqqqqqqqqqqqq qqq|qqq|q$q|lllllll|ggggggg|gSggggg|
++- -+- -+---+---+- -+---+---+---+---+---+---+---+---+---+---+---+- -+ggg+ggg+---+---+---+---+---+
+|qqq qBqqqqq qAq|q$q|           |ggggggg ggggggg ggg ggggggggggggggg ggggggg|gBg|gBg gDg g$ggggg|
++qqq+---+---+qqq+qqq+           +ggg+ggg+---+---+---+---+---+---+---+ggg+ggg+ggg+ggg+ggg+---+---+---+
+|qqq|   |qGq|qqq|qqq|           |ggggggg gBggggggggg gXggggggggg!fff!ggggggg ggg ggg|ggg gAggggg g$g|
++---+   +qqq+- -+---+           +---+---+---+---+---+ggg+ggg+ggg+fff+---+---+-!-+---+---+---+---+ggg+
+        |qqq qqq|                                   |ggggggggggg|fff fSf fff fDf fff!vvvvvvvvvvv|ggg|
+        +qqq+qqq+                                   +ggg+ggg+ggg+---+- -+---+---+---+---+- -+---+---+   +---+---+---+---+
+        |qqq|qqq|                                   |ggggggggggg!fff fff fAfffffffff|v$v|vDv|           |v$v vXvvvvvvvvv|
+        +qqq+qqq+                               +---+---+---+---+---+---+fff+fff+fff+- -+vvv+       +---+---+vvv+vvv+vvv+
+        |qqq|qqq|                               |fXfffffffffffff fBf fBf fffffffffff|vSv vvv|       |v$v vvv|vvvvvvvvvvv|
+        +---+qqq+                               +- -+---+---+---+---+- -+---+---+---+---+vvv+---+---+---+vvv+- -+---+---+
+            |qqq|                               |f$f|       |fffffffffffffff fff|       |vvv vvv vvv v$v|vvv vBv|
+            +---+                               +---+   +---+- -+---+---+---+fff+       +vvv+---+- -+---+---+- -+
+                                                        |f$f fDfffffffff|fTf fff|       |vvv vBv vAvvvvv vvvvvvv|
+                                                        +---+---+---+---+---+fff+       +---+- -+---+---+---+---+
+                                                                            |fff|       |vAvvvvv|
+                                                                            +fff+       +vvv+vvv+
+                                                                            |fff|       |vvvvvvv|
+                                                                            +---+       +vvv+vvv+---+---+
+                                                                                        |vvvvvvv vvv v$v|
+                                                                                        +vvv+vvv+---+---+
+                                                                                        |vvvvvvv|
+                                                                                        +---+---+
+
+legend: @ start  X boss  B bench  S shop  A arena  $ pickup  D door  T token shrine  G ability grant  ! locked passage  letters = zone
+
+progression:
+  1. collect token:mothroot at shrine mothroot_09 (35 rooms reachable before)
+  2. shrine Wakeful Shrine in mothroot_23 -> gain dash (35 rooms reachable before)
+  3. npc Orrel the Stringwright in lullhaven_12 -> gain bow [combat, opens no gates] (35 rooms reachable before)
+  4. collect token:glasswater at shrine glasswater_20 (80 rooms reachable before)
+  5. collect token:thornveil at shrine thornveil_18 (80 rooms reachable before)
+  6. shrine Briar Shrine in thornveil_15 -> gain walljump (80 rooms reachable before)
+  7. collect token:sorrowfen at shrine sorrowfen_13 (138 rooms reachable before)
+  8. collect token:emberworks at shrine emberworks_17 (138 rooms reachable before)
+  9. shrine Prism Shrine in quartzwarren_18 -> gain spell [combat, opens no gates] (138 rooms reachable before)
+  10. pickup Cinder Plume in emberworks_14 -> gain doublejump (138 rooms reachable before)
+  11. defeat The Pale Chorister in vespercloister_12 -> gain grapple (177 rooms reachable before)
+
+stats: {"rooms":200,"links":239,"loopsPerRoom":0.2,"target_loopsPerRoom":0.207,"deadEndShare":0.2,"target_deadEndShare":0.289,"degreeHistogram":{"1":40,"2":79,"3":56,"4":15,"5":8,"6":2},"exitDirections":{"top":90,"left":144,"right":144,"bot":90,"door":10},"benchDistance":{"0":28,"1":68,"2":72,"3":32},"lockedLinks":27,"shortcuts":19,"leverGates":9,"breakableWalls":7,"tokenGateLinks":4}

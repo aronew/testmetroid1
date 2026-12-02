@@ -1,0 +1,19 @@
+terrain: 200/200 rooms valid; locks proven 54/54 (22 as object seals)
+
+construction report: generated rooms vs the reference (data/construction.json)
+room types: chamber 78, arena 18, corridor 8, hub 16, shaft 27, dead end 36, boss 8, bench room 9
+  solid fraction (median)                       0.639   reference 0.66
+  side-gate apron tiles (median)                   14   reference 13
+  camera boxes per screen (median)               0.65   reference 0.65
+  no-slide share of wall faces (median)          0.53   reference 0.48
+  no-slide share of walls 12+ tall (median)      0.24   reference 0.25
+  roof share of ceilings (median)                0.66   reference 0.75
+  respawn markers per room (median) [1]             1   reference 5
+  enemies per screen (median) [1]                   0   reference 0.2
+  item pickup distance from route (median)         12   reference 21
+  item pickups 8+ tiles off route (%)             100   reference 65.2
+  bench distance from route (median)                0   reference 1
+  NPC distance from route (median)                  1   reference 2
+  lever distance from route (median)                6   reference 9
+  [1] counts come from the world file (generate.js hazards and enemies per room); terrain.js places them where the carved space allows (about 95% of hazards and enemies in the 20-seed test).
+  Distances need two gates; in this kit item pickups go to dead ends, so they are measured from the gate instead.

@@ -1,0 +1,187 @@
+// One room: collision grid from the kit's terrain rows, surface flags, hazards, camera boxes, and the
+// static art built over the collision (corner-wang tiles, a recessed back wall, props, parallax layers).
+import { TILE, VIEW_W, VIEW_H, BIOME_TINT } from './config.js';
+
+export const AIR = 0, SOLID = 1, SPIKE = 2, SEAL = 3, BREAK = 4, LGATE = 5;
+
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const linkKey = (kind, a, b) => `${kind}:${[a, b].sort().join('|')}`;
+
+export class Room {
+  constructor(data, game) {
+    this.data = data; this.game = game; this.id = data.id; this.w = data.w; this.h = data.h; this.zone = data.zone;
+    const W = this.w, H = this.h; this.cells = new Uint8Array(W * H); this.owner = new Array(W * H);
+    for (let r = 0; r < H; r++) {
+      const row = data.rows[r], y = H - 1 - r;
+      for (let x = 0; x < W; x++) { const c = row[x]; this.cells[y * W + x] = c === '#' ? SOLID : c === 'x' ? SPIKE : c === 'S' ? SEAL : c === 'b' ? BREAK : c === '|' ? LGATE : AIR; }
+    }
+    this.gates = data.gates; this.gateById = Object.fromEntries(data.gates.map(g => [g.id, g]));
+    this.noSlide = new Set(); for (const [x, y0, y1, s] of data.surfaces.noSlide || []) for (let y = y0; y <= y1; y++) this.noSlide.add(x + ',' + y + ',' + s);
+    this.noClamber = (data.objects || []).filter(o => o.k === 'noclamber').map(o => o.b);
+    this.cams = data.objects.filter(o => o.k === 'cam');
+    this.hazards = data.hazards || [];
+    this._assignOwners(); this._applyFlags();
+    this.look = data.look; this.dark = !!data.dark;
+    this.lights = []; this.props = []; this.motes = [];
+  }
+  idx(x, y) { return y * this.w + x; }
+  cell(x, y) { x = x < 0 ? 0 : x >= this.w ? this.w - 1 : x; y = y < 0 ? 0 : y >= this.h ? this.h - 1 : y; return this.cells[y * this.w + x]; }
+  solid(x, y) { const c = this.cell(x, y); return c === SOLID || c === SEAL || c === BREAK || c === LGATE; }
+  rock(x, y) { return this.cell(x, y) === SOLID; }
+  hazardAt(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h && this.cells[y * this.w + x] === SPIKE; }
+  canCling(cx, cy, side) { return this.cell(cx, cy) === SOLID && !this.noSlide.has(cx + ',' + cy + ',' + side); }
+
+  // seals, lever gates and breakable walls: every special cell belongs to a gate / object and a save flag
+  _assignOwners() {
+    const d = this.data, W = this.w, H = this.h; this.groups = new Map();
+    const nearestGate = (x, y, pred) => { let best = null, bd = 1e9; for (const g of d.gates) { if (!pred(g)) continue; const dd = Math.abs(g.x - x) + Math.abs(g.y - y); if (dd < bd) { bd = dd; best = g; } } return best; };
+    const brks = d.objects.filter(o => o.k === 'brk');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = this.cells[y * W + x]; let key = null, info = null;
+      if (c === SEAL) { const g = nearestGate(x, y, g => g.lock && g.lock.length); if (g) { key = 'seal:' + this.id + ':' + g.id; info = { kind: 'seal', gate: g, need: g.lock }; } }
+      else if (c === LGATE) { const g = nearestGate(x, y, g => g.object && g.object.kind === 'lever'); if (g) { key = linkKey('lever', this.id, g.to); info = { kind: 'lever', gate: g }; } }
+      else if (c === BREAK) {
+        let b = null, bd = 1e9; for (const o of brks) { const dd = Math.abs(o.x - x) + Math.abs(o.y - y); if (dd < bd) { bd = dd; b = o; } }
+        if (b) { const g = b.gate ? this.gateById[b.gate] : null; key = g ? linkKey('brk', this.id, g.to) : `brk:${this.id}:${b.x},${b.y}`; info = { kind: 'brk', hits: b.hits, obj: b }; }
+      }
+      if (!key) { if (c >= SEAL) this.cells[y * W + x] = AIR; continue; }
+      let grp = this.groups.get(key); if (!grp) { grp = { key, ...info, cells: [], hp: info.hits || 0, open: false, t: 0 }; this.groups.set(key, grp); }
+      grp.cells.push([x, y]); this.owner[y * W + x] = grp;
+    }
+    for (const g of this.groups.values()) { let sx = 0, sy = 0; for (const [x, y] of g.cells) { sx += x; sy += y; } g.cx = sx / g.cells.length + 0.5; g.cy = sy / g.cells.length + 0.5; }
+  }
+  _applyFlags() { const f = this.game.save.flags; for (const g of this.groups.values()) if (f[g.key]) this.openGroup(g, true); }
+  openGroup(g, silent) {
+    if (g.open) return; g.open = true; g.t = silent ? 99 : 0;
+    for (const [x, y] of g.cells) this.cells[y * this.w + x] = AIR;
+    this.game.save.flags[g.key] = 1; if (this.gridBytes) { this._fillGrid(); this.game.gfx.updateGrid(); }
+  }
+  groupAt(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.owner[y * this.w + x] : null; }
+  leverKeyFor(gateId) { const g = this.gateById[gateId]; return g ? linkKey('lever', this.id, g.to) : null; }
+
+  cameraClamp(px, py) {
+    // returns [xmin, ymin, xmax, ymax] for the camera centre (tiles) from the lock box the player is in
+    const hw = VIEW_W / TILE / 2, hh = VIEW_H / TILE / 2;
+    let lim = [hw, hh, Math.max(hw, this.w - hw), Math.max(hh, this.h - hh)];
+    if (this.w < hw * 2) lim[0] = lim[2] = this.w / 2; if (this.h < hh * 2) lim[1] = lim[3] = this.h / 2;
+    let best = null, bestA = 1e9;
+    for (const c of this.cams) { const [x0, y0, x1, y1] = c.b; if (px >= x0 && px <= x1 + 1 && py >= y0 - 1 && py <= y1 + 1) { const a = (x1 - x0) * (y1 - y0); if (a < bestA) { bestA = a; best = c; } } }
+    if (best) {
+      const [a, b, c2, d] = best.cam;
+      if (a !== null) lim[0] = Math.max(lim[0], Math.min(a, lim[2])); if (c2 !== null) lim[2] = Math.min(lim[2], Math.max(c2, lim[0]));
+      if (b !== null) lim[1] = Math.max(lim[1], Math.min(b, lim[3])); if (d !== null) lim[3] = Math.min(lim[3], Math.max(d, lim[1]));
+    }
+    return lim;
+  }
+  _fillGrid() { const g = this.gridBytes; for (let i = 0; i < g.length; i++) { const c = this.cells[i]; g[i] = c === SOLID || c === BREAK || c === SEAL ? 255 : c === LGATE ? 140 : 0; } }
+
+  // ------------------------------------------------------------------ static art
+  async build() {
+    const game = this.game, gfx = game.gfx, A = game.assets, L = gfx.layers, W = this.w, H = this.h, d = this.data;
+    const biome = this.biome = await A.loadBiome(d.biome); const tint = BIOME_TINT[d.biome] || BIOME_TINT.cavern; this.tint = tint;
+    const R = rng(hashStr(this.id)); this.rand = R;
+    this.gridBytes = new Uint8Array(W * H); this._fillGrid(); gfx.setGrid(this.gridBytes, W, H);
+    for (const k of ['bg0', 'bg1', 'bg2', 'back', 'tiles', 'front', 'fg']) L[k].clearStatics();
+
+    // distance from each rock cell to open space (for interior darkening)
+    const dist = new Uint8Array(W * H).fill(255); const q = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!this.rock(x, y)) { dist[y * W + x] = 0; q.push(x, y); }
+    for (let i = 0; i < q.length; i += 2) { const x = q[i], y = q[i + 1], dd = dist[y * W + x] + 1; if (dd > 7) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; if (dist[ny * W + nx] > dd) { dist[ny * W + nx] = dd; q.push(nx, ny); } } }
+    const dAt = (x, y) => dist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)];
+    const SHADE = [1, 1, 0.6, 0.3, 0.17, 0.11, 0.08, 0.06];
+    const shade = (x, y) => SHADE[Math.min(7, dAt(x, y))];
+
+    // back wall: rock that sits a little behind the playfield, hugging the carved space
+    const bw = new Uint8Array(W * H); const n2 = (x, y) => { const s = Math.sin(x * 0.37 + y * 0.21 + (hashStr(this.id) % 97)) + Math.sin(x * 0.11 - y * 0.29 + 1.7) + Math.sin(x * 0.05 + y * 0.07 + 4.1); return s / 3; };
+    const adist = new Uint8Array(W * H).fill(255); const q2 = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.rock(x, y)) { adist[y * W + x] = 0; q2.push(x, y); }
+    for (let i = 0; i < q2.length; i += 2) { const x = q2[i], y = q2[i + 1], dd = adist[y * W + x] + 1; if (dd > 9) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; if (adist[ny * W + nx] > dd) { adist[ny * W + nx] = dd; q2.push(nx, ny); } } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = adist[y * W + x]; bw[y * W + x] = a === 0 || a <= 0.3 + (n2(x, y) + 0.25) * 2.6 ? 1 : 0; }
+    this.backWall = bw; this.airDist = adist;
+    const bwAt = (x, y) => bw[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)];
+
+    const ts = biome.tileset, T = ts.tile, tex = biome.tiles;
+    const drawWang = (st, at, color, vcolFn, skipRock) => {
+      for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) {
+        const nw = at(i - 1, j), ne = at(i, j), sw = at(i - 1, j - 1), se = at(i, j - 1);
+        const m = (nw ? 1 : 0) | (ne ? 2 : 0) | (sw ? 4 : 0) | (se ? 8 : 0); if (!m) continue;
+        if (skipRock && this.rock(i - 1, j) && this.rock(i, j) && this.rock(i - 1, j - 1) && this.rock(i, j - 1)) continue;
+        const v = ts.masks[m]; if (!v) continue; const [tx, ty] = v[(i * 7 + j * 13) % v.length];
+        const o = { color }; if (vcolFn) o.vcol = vcolFn(i, j);
+        st.quad(tex, tx * T, ty * T, T, T, (i - 0.5) * TILE, (j - 0.5) * TILE, TILE, TILE, o);
+      }
+    };
+    const back = L.back.makeStatic();
+    // soft contact shadow where open space meets rock, drawn as dithered bands over the parallax layers
+    const ao = (x, y) => { const cx = x < 0 ? 0 : x >= W ? W - 1 : x, cy = y < 0 ? 0 : y >= H ? H - 1 : y; return Math.max(0, 0.82 - adist[cy * W + cx] * 0.2); };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (this.rock(x, y)) continue; const a = [ao4(x, y), ao4(x + 1, y), ao4(x + 1, y + 1), ao4(x, y + 1)]; if (a[0] + a[1] + a[2] + a[3] <= 0.01) continue; back.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, TILE, TILE, { color: [0.03, 0.035, 0.07], valpha: a, flash: -2 }); }
+    function ao4(i, j) { return (ao(i - 1, j - 1) + ao(i, j - 1) + ao(i, j) + ao(i - 1, j)) / 4; }
+    drawWang(back, bwAt, [0.3, 0.35, 0.52], (i, j) => { const f = (x, y) => { const a = adist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; return 1 - Math.min(0.45, a * 0.07); }; return [f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j)]; }, true);
+    const tiles = L.tiles.makeStatic();
+    drawWang(tiles, (x, y) => this.rock(x, y), [1, 1, 1], (i, j) => [shade(i - 1, j - 1), shade(i, j - 1), shade(i, j), shade(i - 1, j)]);
+
+    // ---- props along the rock edges (deterministic per room)
+    const floors = [], ceils = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (this.cells[y * W + x] !== AIR) continue;
+      if (this.rock(x, y - 1) && this.cell(x, y + 1) === AIR && this.cell(x, y + 2) === AIR) floors.push([x, y]);
+      if (this.rock(x, y + 1) && this.cell(x, y - 1) === AIR && this.cell(x, y - 2) === AIR) ceils.push([x, y]);
+    }
+    const byKind = k => biome.props.filter(p => p.kind === k);
+    const fl = byKind('floor'), small = fl.filter(p => p.h <= 30), big = fl.filter(p => p.h > 30), ce = byKind('ceil'), li = byKind('light'), bgp = byKind('bg');
+    const gateNear = (x, y) => d.gates.some(g => Math.abs(g.x - x) < 5 && Math.abs(g.y - y) < 6);
+    const objNear = (x, y) => d.objects.some(o => o.x !== undefined && o.k !== 'enemy' && o.k !== 'rmark' && Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 4);
+    const frontS = L.front.makeStatic(), backS = back;
+    const place = (st, p, x, y, o = {}) => { const px = Math.round(x * TILE - p.w / 2), py = o.ceil ? Math.round(y * TILE - p.h) : Math.round(y * TILE); st.quad(p.tex, 0, 0, p.w, p.h, px, py - (o.sink || 0), p.w, p.h, { color: o.color, flipX: o.flip, alpha: o.alpha }); };
+    let lastLight = -99;
+    floors.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [x, y] of floors) {
+      const r = R(); const flat = this.rock(x - 1, y - 1) && this.rock(x + 1, y - 1) && this.cell(x - 1, y) === AIR && this.cell(x + 1, y) === AIR;
+      if (li.length && flat && !gateNear(x, y) && !objNear(x, y) && r < 0.05 && Math.abs(x - lastLight) > 14) {
+        const p = li.find(p => p.name.endsWith('_a')) || li[0]; lastLight = x; place(backS, p, x + 0.5, y, { sink: 1 });
+        this.lights.push({ x: x + 0.5, y: y + p.h / TILE - 0.5, r: 8.5, c: tint.accent, i: 0.95, flicker: R() * 10, glow: 1 });
+      } else if (big.length && flat && r < 0.11 && !objNear(x, y)) place(backS, big[Math.floor(R() * big.length)], x + 0.5, y, { sink: 2, color: [0.8, 0.82, 0.9], flip: R() < 0.5 });
+      else if (small.length && r < 0.42) { const p = small[Math.floor(R() * small.length)]; const front = R() < 0.4; place(front ? frontS : backS, p, x + R(), y, { sink: 2, flip: R() < 0.5, color: front ? [1, 1, 1] : [0.85, 0.86, 0.92] }); }
+    }
+    let lastC = -99;
+    ceils.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [x, y] of ceils) {
+      const r = R(); let room = 0; while (room < 8 && this.cell(x, y - room) === AIR) room++;
+      if (li.length && room >= 6 && r < 0.035 && Math.abs(x - lastC) > 12 && !gateNear(x, y)) {
+        const p = li.find(p => p.name.endsWith('_b')) || li[li.length - 1]; lastC = x; place(backS, p, x + 0.5, y + 1, { ceil: true });
+        this.lights.push({ x: x + 0.5, y: y + 1 - p.h / TILE + 0.4, r: 8, c: tint.accent, i: 0.9, flicker: R() * 10, glow: 1 });
+      } else if (ce.length && r < 0.3) { const p = ce[Math.floor(R() * ce.length)]; if (p.h / TILE < room - 2.2 || R() < 0.15) place(R() < 0.3 ? frontS : backS, p, x + R(), y + 1, { ceil: true, flip: R() < 0.5, color: [0.9, 0.9, 0.96] }); }
+    }
+    // large dim set-pieces on the back wall in the most open stretches
+    if (bgp.length) for (const [x, y] of floors) { let room = 0; while (room < 12 && this.cell(x, y + room) === AIR) room++; if (room >= 9 && R() < 0.02 && !gateNear(x, y)) { const p = bgp[Math.floor(R() * bgp.length)]; place(backS, p, x + 0.5, y, { sink: 4, color: [0.42, 0.44, 0.58], flip: R() < 0.5 }); } }
+    back.finish(); tiles.finish(); frontS.finish();
+
+    // ---- parallax
+    const roomPxW = W * TILE, roomPxH = H * TILE;
+    const far = biome.layers.bg_far;
+    if (far) {
+      const st = L.bg0.makeStatic(), iw = far.image.width, ih = far.image.height; const p = 0.12;
+      L.bg0.parallaxY = Math.min(p, (ih - VIEW_H - 4) / Math.max(1, roomPxH - VIEW_H)); L.bg0.parallax = p;
+      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8; for (let x = -4; x < span; x += iw) st.quad(far, 0, 0, iw, ih, x, -2, iw, ih, {}); st.finish();
+    }
+    const strip = (layer, t, p, yoff, color, rows) => {
+      if (!t) return; const st = L[layer].makeStatic(), iw = t.image.width, ih = t.image.height; L[layer].parallax = p; L[layer].parallaxY = p * 0.5;
+      const span = (roomPxW - VIEW_W) * p + VIEW_W + 8, vspan = (roomPxH - VIEW_H) * p * 0.5 + VIEW_H;
+      for (let ry = 0; ry < rows; ry++) { const y = yoff + ry * Math.max(150, vspan / rows); const sh = (ry * 137) % iw; for (let x = -sh - 8; x < span; x += iw) st.quad(t, 0, 0, iw, ih, x, y, iw, ih, { color }); }
+      st.finish();
+    };
+    const vrows = p => Math.max(1, Math.ceil(((roomPxH - VIEW_H) * p * 0.5 + VIEW_H) / 170));
+    strip('bg1', biome.layers.bg_mid, 0.3, 6, [0.55, 0.6, 0.78], vrows(0.3));
+    strip('bg2', biome.layers.bg_near, 0.55, -18, [0.5, 0.52, 0.66], vrows(0.55));
+    // foreground silhouettes only along the very bottom and (flipped) top of the room
+    const fgT = biome.layers.fg || biome.layers.bg_near;
+    if (fgT) { const st = L.fg.makeStatic(), iw = fgT.image.width, ih = fgT.image.height, p = 1.35; L.fg.parallax = p; L.fg.parallaxY = p; const span = (roomPxW - VIEW_W) * p + VIEW_W + 16; for (let x = -40; x < span; x += iw) st.quad(fgT, 0, 0, iw, ih, x, -Math.round(ih * 0.62), iw, ih, { flash: -1, color: [0.02, 0.02, 0.04] }); st.finish(); }
+
+    // ambient motes
+    const area = W * H; const nm = Math.min(260, Math.round(area / 22));
+    for (let i = 0; i < nm; i++) this.motes.push({ x: R() * W, y: R() * H, p: R() * 6.28, s: 0.2 + R() * 0.6, z: R() });
+    // a few shafts of light from tall ceilings
+    this.shafts = []; for (const [x, y] of ceils) { let room = 0; while (room < 14 && this.cell(x, y - room) === AIR) room++; if (room >= 10 && R() < 0.02) this.shafts.push({ x: x + 0.5, y: y + 1, h: room, w: 3 + R() * 3 }); }
+  }
+}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Sleeping Reach</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #030306; overflow: hidden; }
+  body { display: grid; place-items: center; font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color: #ebe6d6; }
+  #stage { position: relative; }
+  #game { display: block; image-rendering: pixelated; opacity: 0; transition: opacity .6s; }
+  body.ready #game { opacity: 1; }
+  #ui { position: absolute; inset: 0; pointer-events: none; --s: 2; font-size: calc(8px * var(--s)); overflow: hidden; letter-spacing: .04em; text-shadow: 0 calc(1px * var(--s)) 0 rgba(0,0,0,.8); }
+  #ui > div { position: absolute; opacity: 0; }
+  #title { left: 0; right: 0; top: 30%; text-align: center; }
+  #title.show { animation: card 4.2s ease both; }
+  #title .name { font-size: 2.6em; letter-spacing: .32em; text-indent: .32em; text-transform: uppercase; font-weight: 400; }
+  #title .sub { font-size: .95em; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: #d8c48f; height: 1.4em; }
+  #title .rule { width: 9em; height: calc(1px * var(--s)); margin: .5em auto 0; background: linear-gradient(90deg, transparent, #e9dcae, transparent); }
+  @keyframes card { 0% { opacity: 0; letter-spacing: .1em; filter: blur(2px) } 18%, 72% { opacity: 1; filter: none } 100% { opacity: 0 } }
+  #prompt { left: 50%; bottom: 14%; transform: translateX(-50%); padding: .25em .9em; font-size: .95em; letter-spacing: .2em; text-transform: uppercase; border-top: calc(1px * var(--s)) solid rgba(233,220,174,.7); border-bottom: calc(1px * var(--s)) solid rgba(233,220,174,.7); background: rgba(6,6,12,.55); transition: opacity .15s; }
+  #prompt.show { opacity: 1; }
+  #prompt::before { content: '▲ '; color: #e9dcae; }
+  #banner { left: 0; right: 0; top: 16%; text-align: center; padding: 1em 0; background: linear-gradient(90deg, transparent, rgba(4,4,10,.82) 30%, rgba(4,4,10,.82) 70%, transparent); }
+  #banner.show { animation: card 4.5s ease both; }
+  #banner .k { font-size: .85em; letter-spacing: .5em; text-transform: uppercase; color: #d8c48f; }
+  #banner .t { font-size: 2.1em; letter-spacing: .2em; text-transform: uppercase; margin: .15em 0; background: linear-gradient(90deg, #ffd9ef, #fff, #c9f1ff, #fff3c4); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+  #banner .d { font-size: 1em; font-style: italic; color: #d9d4c4; }
+  #boss { left: 20%; right: 20%; bottom: 6%; text-align: center; transition: opacity .5s; }
+  #boss.show { opacity: 1; }
+  #boss .bn { font-size: 1.05em; letter-spacing: .35em; text-transform: uppercase; margin-bottom: .35em; }
+  #boss .bar { position: relative; height: calc(4px * var(--s)); background: rgba(10,8,14,.85); outline: calc(1px * var(--s)) solid #6d6252; }
+  #boss .bar i, #boss .bar b { position: absolute; left: 0; top: 0; bottom: 0; }
+  #boss .bar i { background: #b98a4a; } #boss .bar b { background: linear-gradient(#fff, #e7dfc8); }
+  #dialog { left: 14%; right: 14%; bottom: 7%; padding: .9em 1.3em 1em; background: rgba(5,5,11,.88); border: calc(1px * var(--s)) solid #8d8166; box-shadow: 0 0 0 calc(1px * var(--s)) #08080e, inset 0 0 0 calc(1px * var(--s)) #08080e; transition: opacity .15s; }
+  #dialog.show { opacity: 1; }
+  #dialog .who { font-size: .9em; letter-spacing: .32em; text-transform: uppercase; color: #d8c48f; margin-bottom: .4em; }
+  #dialog .txt { font-size: 1.15em; line-height: 1.45; min-height: 2.9em; }
+  #dialog .opts div { font-size: 1.05em; padding: .12em .6em; opacity: .75; }
+  #dialog .opts .sel { opacity: 1; color: #fff; } #dialog .opts .sel::before { content: '◆ '; color: #e9dcae; } #dialog .opts .dis { color: #7b7669; }
+  #map { inset: 0; background: rgba(4,4,9,.9); transition: opacity .2s; }
+  #map.show { opacity: 1; } #map canvas { width: 100%; height: 100%; display: block; }
+  #map .legend { position: absolute; left: 0; right: 0; bottom: 2.5%; display: flex; gap: 2em; justify-content: center; font-size: .82em; letter-spacing: .15em; color: #c9c3b0; flex-wrap: wrap; }
+  #toast { left: 0; right: 0; bottom: 24%; text-align: center; font-size: 1em; font-style: italic; letter-spacing: .12em; }
+  #toast.show { animation: card 3s ease both; }
+  #pause { inset: 0; background: rgba(4,4,9,.82); display: grid; place-content: center; text-align: center; transition: opacity .15s; }
+  #pause.show { opacity: 1; } #pause h1 { font-weight: 400; letter-spacing: .5em; text-transform: uppercase; font-size: 2em; margin: 0 0 .8em; }
+  #pause .keys { display: grid; grid-template-columns: 1fr 1fr; gap: .2em 2.5em; font-size: .95em; text-align: left; }
+  #pause .keys div { display: flex; justify-content: space-between; gap: 1.5em; } #pause .keys b { color: #e9dcae; font-weight: 400; }
+  #start { inset: 0; display: grid; place-content: center; text-align: center; background: radial-gradient(ellipse at center, rgba(4,4,10,.25), rgba(4,4,10,.88)); transition: opacity .8s; }
+  #start.show { opacity: 1; }
+  #start .logo { font-size: 3.4em; letter-spacing: .3em; text-indent: .3em; background: linear-gradient(90deg, #ffd9ef, #ffffff 35%, #c9f1ff 60%, #fff3c4); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 calc(6px * var(--s)) rgba(255,230,250,.35)); }
+  #start .tag { font-style: italic; letter-spacing: .3em; color: #cfc9b8; margin-top: .6em; }
+  #start .press { margin-top: 4em; letter-spacing: .5em; text-transform: uppercase; font-size: .9em; animation: blink 2s infinite; }
+  @keyframes blink { 50% { opacity: .25 } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game"></canvas><div id="ui"></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
