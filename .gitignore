@@ -6,3 +6,8 @@ game/assets/seeker/
 *.zip
 dist/
 dist_files.json
+
+# painted art test: generated from the action-adventure repo (tools/build_painted.py) and bundled (tools/build_painted_web.py)
+game/painted/assets/
+dist_painted/
+dist_painted_files.json

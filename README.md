@@ -96,3 +96,20 @@ without dash and crossable with it.
 
 Player character art: Hooded Seeker by Primitive Pixels. World layout: metroidvania room kit.
 Environment, enemy and object art generated with PixelLab. Three.js is MIT licensed.
+
+
+## Painted art-style test (game/painted)
+
+One room built by the metroidvania room kit (`world/painted_test`, seed 8, room `sanctum_03`), drawn with the painted
+biome art and the painted Bone Seeker from the action-adventure project, played with this game's own movement code.
+
+```
+python3 tools/build_painted.py ../aronew/action-adventure   # convert the painted art (needs a checkout of that repo)
+python3 tools/painted_room.py --crawl                          # snap the kit room to 2-tile painted cells (+ crawler copy)
+python3 tools/build_painted_web.py                             # bundle into dist_painted/ for hosting
+```
+
+Open `game/painted/` from the local server. Keys 1-7 switch biome, M toggles the mood pass (fog, glows, grade).
+The terrain follows the Godot project's PaintedTerrain recipe: painted edge tiles around solid cells, black interiors,
+faded inner corners and the long platform prop for one-cell islands; rim and platform-surface positions are measured
+from each biome's art. Decoration is placed along rock edges with the kit's measured depth split.

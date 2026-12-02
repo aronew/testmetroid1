@@ -1,0 +1,963 @@
+{
+ "name": "Painted art test (one zone, every movement ability held)",
+ "seed": 8,
+ "cellTiles": [
+  50,
+  28
+ ],
+ "progression": [],
+ "finalAbilities": [
+  "dash",
+  "walljump",
+  "doublejump",
+  "grapple"
+ ],
+ "stats": {
+  "rooms": 6,
+  "links": 6,
+  "loopsPerRoom": 0.167,
+  "target_loopsPerRoom": 0.207,
+  "deadEndShare": 0.333,
+  "target_deadEndShare": 0.289,
+  "degreeHistogram": {
+   "1": 2,
+   "2": 3,
+   "4": 1
+  },
+  "exitDirections": {
+   "right": 3,
+   "top": 3,
+   "left": 3,
+   "bot": 3
+  },
+  "benchDistance": {
+   "0": 1,
+   "1": 4,
+   "2": 1
+  },
+  "lockedLinks": 0,
+  "shortcuts": 0,
+  "leverGates": 0,
+  "breakableWalls": 0,
+  "tokenGateLinks": 0
+ },
+ "zones": [
+  {
+   "id": "sanctum",
+   "name": "Drowned Bell Sanctum",
+   "tier": 0,
+   "env": "Water",
+   "rooms": 6,
+   "entry": "sanctum_01",
+   "boss": null,
+   "grants": [],
+   "requires": []
+  }
+ ],
+ "rooms": [
+  {
+   "id": "sanctum_01",
+   "zone": "sanctum",
+   "role": "start",
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 2,
+    "h": 1
+   },
+   "tiles": [
+    90,
+    24
+   ],
+   "env": "Water",
+   "dark": false,
+   "bench": true,
+   "pickup": false,
+   "npc": false,
+   "lever": false,
+   "breakable": false,
+   "token": null,
+   "grant": null,
+   "gates": [
+    {
+     "id": "right1",
+     "dir": "right",
+     "to": "sanctum_02",
+     "entry": "left1",
+     "cell": [
+      1,
+      0
+     ],
+     "lock": null,
+     "object": null
+    },
+    {
+     "id": "top1",
+     "dir": "top",
+     "to": "sanctum_04",
+     "entry": "bot1",
+     "cell": [
+      1,
+      0
+     ],
+     "lock": null,
+     "object": null
+    },
+    {
+     "id": "left1",
+     "dir": "left",
+     "to": "sanctum_05",
+     "entry": "right1",
+     "cell": [
+      0,
+      0
+     ],
+     "lock": null,
+     "object": null
+    },
+    {
+     "id": "bot1",
+     "dir": "bot",
+     "to": "sanctum_03",
+     "entry": "top1",
+     "cell": [
+      1,
+      0
+     ],
+     "lock": null,
+     "object": null
+    }
+   ],
+   "enemies": [],
+   "waves": null,
+   "boss": null,
+   "hazards": [],
+   "hazardRespawns": 1,
+   "cameraLocks": 5
+  },
+  {
+   "id": "sanctum_02",
+   "zone": "sanctum",
+   "role": "room",
+   "rect": {
+    "x": 2,
+    "y": -1,
+    "w": 1,
+    "h": 3
+   },
+   "tiles": [
+    66,
+    88
+   ],
+   "env": "Water",
+   "dark": false,
+   "bench": false,
+   "pickup": false,
+   "npc": false,
+   "lever": false,
+   "breakable": false,
+   "token": null,
+   "grant": null,
+   "gates": [
+    {
+     "id": "left1",
+     "dir": "left",
+     "to": "sanctum_01",
+     "entry": "right1",
+     "cell": [
+      0,
+      1
+     ],
+     "lock": null,
+     "object": null
+    },
+    {
+     "id": "left2",
+     "dir": "left",
+     "to": "sanctum_03",
+     "entry": "right1",
+     "cell": [
+      0,
+      0
+     ],
+     "lock": null,
+     "object": null
+    }
+   ],
+   "enemies": [],
+   "waves": null,
+   "boss": null,
+   "hazards": [
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    }
+   ],
+   "hazardRespawns": 5,
+   "cameraLocks": 8
+  },
+  {
+   "id": "sanctum_03",
+   "zone": "sanctum",
+   "role": "room",
+   "rect": {
+    "x": 1,
+    "y": 1,
+    "w": 1,
+    "h": 1
+   },
+   "tiles": [
+    92,
+    39
+   ],
+   "env": "Water",
+   "dark": false,
+   "bench": false,
+   "pickup": false,
+   "npc": false,
+   "lever": false,
+   "breakable": false,
+   "token": null,
+   "grant": null,
+   "gates": [
+    {
+     "id": "right1",
+     "dir": "right",
+     "to": "sanctum_02",
+     "entry": "left2",
+     "cell": [
+      0,
+      0
+     ],
+     "lock": null,
+     "object": null
+    },
+    {
+     "id": "top1",
+     "dir": "top",
+     "to": "sanctum_01",
+     "entry": "bot1",
+     "cell": [
+      0,
+      0
+     ],
+     "lock": null,
+     "object": null
+    }
+   ],
+   "enemies": [
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    }
+   ],
+   "waves": null,
+   "boss": null,
+   "hazards": [],
+   "hazardRespawns": 1,
+   "cameraLocks": 3
+  },
+  {
+   "id": "sanctum_04",
+   "zone": "sanctum",
+   "role": "room",
+   "rect": {
+    "x": 1,
+    "y": -2,
+    "w": 1,
+    "h": 2
+   },
+   "tiles": [
+    40,
+    60
+   ],
+   "env": "Water",
+   "dark": false,
+   "bench": false,
+   "pickup": false,
+   "npc": false,
+   "lever": false,
+   "breakable": false,
+   "token": null,
+   "grant": null,
+   "gates": [
+    {
+     "id": "bot1",
+     "dir": "bot",
+     "to": "sanctum_01",
+     "entry": "top1",
+     "cell": [
+      0,
+      0
+     ],
+     "lock": null,
+     "object": null
+    },
+    {
+     "id": "top1",
+     "dir": "top",
+     "to": "sanctum_06",
+     "entry": "bot1",
+     "cell": [
+      0,
+      1
+     ],
+     "lock": null,
+     "object": null
+    }
+   ],
+   "enemies": [
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    }
+   ],
+   "waves": null,
+   "boss": null,
+   "hazards": [
+    {
+     "type": "SPIKES",
+     "damage": 1
+    }
+   ],
+   "hazardRespawns": 1,
+   "cameraLocks": 5
+  },
+  {
+   "id": "sanctum_05",
+   "zone": "sanctum",
+   "role": "arena",
+   "rect": {
+    "x": -5,
+    "y": 0,
+    "w": 5,
+    "h": 4
+   },
+   "tiles": [
+    295,
+    129
+   ],
+   "env": "Water",
+   "dark": false,
+   "bench": false,
+   "pickup": false,
+   "npc": false,
+   "lever": false,
+   "breakable": false,
+   "token": null,
+   "grant": null,
+   "gates": [
+    {
+     "id": "right1",
+     "dir": "right",
+     "to": "sanctum_01",
+     "entry": "left1",
+     "cell": [
+      4,
+      3
+     ],
+     "lock": null,
+     "object": null
+    }
+   ],
+   "enemies": [
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    }
+   ],
+   "waves": [
+    [
+     "Moss Crawler"
+    ],
+    [
+     "Bell Gnat"
+    ],
+    [
+     "Bell Gnat",
+     "Bell Gnat",
+     "Moss Crawler"
+    ],
+    [
+     "Bell Gnat",
+     "Moss Crawler",
+     "Bell Gnat"
+    ]
+   ],
+   "boss": null,
+   "hazards": [
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    },
+    {
+     "type": "SPIKES",
+     "damage": 1
+    }
+   ],
+   "hazardRespawns": 7,
+   "cameraLocks": 36
+  },
+  {
+   "id": "sanctum_06",
+   "zone": "sanctum",
+   "role": "room",
+   "rect": {
+    "x": 1,
+    "y": -4,
+    "w": 2,
+    "h": 2
+   },
+   "tiles": [
+    90,
+    50
+   ],
+   "env": "Water",
+   "dark": false,
+   "bench": false,
+   "pickup": true,
+   "npc": false,
+   "lever": false,
+   "breakable": false,
+   "token": null,
+   "grant": null,
+   "gates": [
+    {
+     "id": "bot1",
+     "dir": "bot",
+     "to": "sanctum_04",
+     "entry": "top1",
+     "cell": [
+      0,
+      0
+     ],
+     "lock": null,
+     "object": null
+    }
+   ],
+   "enemies": [
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Bell Gnat",
+     "hp": 15,
+     "shellShards": 2,
+     "rosaries": [
+      0,
+      0,
+      0
+     ],
+     "contact": 1
+    },
+    {
+     "name": "Moss Crawler",
+     "hp": 20,
+     "shellShards": 2,
+     "rosaries": [
+      3,
+      0,
+      0
+     ],
+     "contact": 1
+    }
+   ],
+   "waves": null,
+   "boss": null,
+   "hazards": [],
+   "hazardRespawns": 1,
+   "cameraLocks": 7
+  }
+ ],
+ "links": [
+  {
+   "a": "sanctum_01",
+   "b": "sanctum_02",
+   "dir": "right",
+   "kind": "tree",
+   "lock": null,
+   "object": null,
+   "shortcut": false,
+   "tokenGate": false
+  },
+  {
+   "a": "sanctum_02",
+   "b": "sanctum_03",
+   "dir": "left",
+   "kind": "tree",
+   "lock": null,
+   "object": null,
+   "shortcut": false,
+   "tokenGate": false
+  },
+  {
+   "a": "sanctum_01",
+   "b": "sanctum_04",
+   "dir": "top",
+   "kind": "tree",
+   "lock": null,
+   "object": null,
+   "shortcut": false,
+   "tokenGate": false
+  },
+  {
+   "a": "sanctum_01",
+   "b": "sanctum_05",
+   "dir": "left",
+   "kind": "tree",
+   "lock": null,
+   "object": null,
+   "shortcut": false,
+   "tokenGate": false
+  },
+  {
+   "a": "sanctum_04",
+   "b": "sanctum_06",
+   "dir": "top",
+   "kind": "tree",
+   "lock": null,
+   "object": null,
+   "shortcut": false,
+   "tokenGate": false
+  },
+  {
+   "a": "sanctum_01",
+   "b": "sanctum_03",
+   "dir": "bot",
+   "kind": "loop",
+   "lock": null,
+   "object": null,
+   "shortcut": false,
+   "tokenGate": false
+  }
+ ],
+ "ascii": "                        +---+---+\n                        |s$sssss|\n                        +sss+sss+\n                        |sssssss|\n                        +- -+---+\n                        |sss|\n                        +sss+---+\n                        |sss|sss|\n+---+---+---+---+---+---+- -+sss+\n|sAsssssssssssssssss s@sssss sss|\n+sss+sss+sss+sss+sss+---+- -+sss+\n|sssssssssssssssssss|   |sss sss|\n+sss+sss+sss+sss+sss+   +---+---+\n|sssssssssssssssssss|\n+sss+sss+sss+sss+sss+\n|sssssssssssssssssss|\n+---+---+---+---+---+"
+}

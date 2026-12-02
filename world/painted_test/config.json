@@ -1,0 +1,18 @@
+{
+  "name": "Painted art test (one zone, every movement ability held)",
+  "seed": 3,
+  "start": "sanctum",
+  "startAbilities": ["dash", "walljump", "doublejump", "grapple"],
+  "zones": [
+    {
+      "id": "sanctum", "name": "Drowned Bell Sanctum", "glyph": "s", "tier": 0, "rooms": 6, "env": "Water",
+      "biome": "waterworks", "links": [], "requires": [], "darkShare": 0,
+      "hazards": { "SPIKES": 1 },
+      "roster": [
+        { "name": "Bell Gnat", "hp": 15, "shellShards": 2, "rosaries": [0, 0, 0], "contact": 1, "weight": 3 },
+        { "name": "Moss Crawler", "hp": 20, "shellShards": 2, "rosaries": [3, 0, 0], "contact": 1, "weight": 3 }
+      ],
+      "boss": null
+    }
+  ]
+}
