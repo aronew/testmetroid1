@@ -9,7 +9,9 @@ export class Assets {
   constructor(gfx) { this.gfx = gfx; this.tex = new Map(); this.pending = new Map(); this.manifest = { biomes: {}, enemies: {}, objects: {} }; }
   async init() {
     this.manifest = await (await fetch('assets/manifest.json?' + Date.now())).json();
-    this.seekerMeta = await (await fetch('assets/seeker/seeker.json')).json();
+    const sm = await fetch('assets/seeker/seeker.json');
+    if (!sm.ok) throw new Error('The player sprites are not built yet. The Seeker art is a licensed pack and is not stored in this repository.\nRun:  python3 tools/pack_seeker.py /path/to/Seeker_PRO Dream\nthen reload this page.');
+    this.seekerMeta = await sm.json();
     this.seeker = await this.load('assets/seeker/seeker.png');
     this.world = await (await fetch('data/world.json')).json();
     this.font = await this._loadFont('assets/fonts/ReachSerif.png', 12);

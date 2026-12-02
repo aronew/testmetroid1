@@ -396,4 +396,4 @@ const NPC_LINES = [
   ['Walls that crumble sound hollow. Strike what looks tired.', 'Some gates only open from the far side. Remember them.'],
   ['The bells in Lullhaven ring for travellers. Ask for the Stringwright.', 'Higher up, the wind has teeth.'],
 ];
-new Game().boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;position:fixed;top:0;left:0;z-index:99">${e.stack || e}</pre>`); });
+new Game().boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#efe6cf;background:#0b0b12;font:16px/1.5 monospace;position:fixed;inset:0;margin:0;padding:48px;white-space:pre-wrap;z-index:99">${e.message || e}</pre>`); });
