@@ -219,6 +219,12 @@ def build_layers(src, out):
     mg = Image.open(os.path.join(P, 'midground.png')).convert('RGBA'); bb = mg.getbbox() or (0, 0, mg.width, mg.height)
     mid = mg.crop((0, bb[1], mg.width, mg.height)); save(mid, os.path.join(out, 'bg_mid.png')); layers['bg_mid'] = {'w': 512, 'h': round(512 * mid.height / mid.width), 'k': mid.width / 512}
     near = ImageOps.mirror(mid); save(near, os.path.join(out, 'bg_near.png')); layers['bg_near'] = {'w': 640, 'h': round(640 * near.height / near.width), 'k': near.width / 640}
+    # close wall: the painted rock wall that sits just behind the play space (the pack's corridor loop); drawn by the room
+    # builder in the band around open spaces where the pixel packs draw their recessed back wall. 912x256 world px, so
+    # it repeats on the 8 px grid the builder draws it on
+    cw = os.path.join(C, 'background-loop.png')
+    if os.path.exists(cw):
+        im = Image.open(cw).convert('RGBA').resize((912 * 4, 256 * 4), Image.LANCZOS); save(im, os.path.join(out, 'close.png')); layers['close'] = {'w': 912, 'h': 256, 'k': 4}
     fsrc = os.path.join(C, 'foreground-bottom.png') if os.path.exists(os.path.join(C, 'foreground-bottom.png')) else os.path.join(P, 'foreground.png')
     if os.path.exists(fsrc):
         fg = Image.open(fsrc).convert('RGBA'); bb = fg.getbbox()

@@ -43,7 +43,7 @@ export class Assets {
     const M = this.painted.biomes, name = M[b] ? b : 'cavern', m = M[name], base = `assets/painted/biomes/${m.dir || name}/`;
     const kd = (t, k) => { if (t) t.k = k; return t; };
     const out = { name, requested: b, painted: true, tileset: m.tileset, tiles: kd(await this.load(base + 'tileset.webp'), m.tileset.k), layers: {}, props: [] };
-    for (const l of ['bg_far', 'bg_mid', 'bg_near', 'fg']) out.layers[l] = m.layers[l] ? kd(await this.load(base + l + '.webp'), m.layers[l].k) : null;
+    for (const l of ['bg_far', 'bg_mid', 'bg_near', 'fg', 'close']) out.layers[l] = m.layers[l] ? kd(await this.load(base + l + '.webp'), m.layers[l].k) : null;
     for (const k in m.props) { const t = await this.load(base + 'props/' + k + '.webp'); if (t) out.props.push({ name: k, ...m.props[k], tex: kd(t, m.props[k].k) }); }
     const art = await (await fetch(base + 'art.json')).json(); const strata = await this.load(base + 'strata.webp'), dress = await this.load(base + 'dress.webp');
     out.art = { ...art, strata: kd(strata, strata.image.width / 128), dress: kd(dress, dress.image.width / 128), kind: m.pack };

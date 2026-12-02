@@ -122,7 +122,23 @@ export class Room {
     const ao = (x, y) => { const cx = x < 0 ? 0 : x >= W ? W - 1 : x, cy = y < 0 ? 0 : y >= H ? H - 1 : y; return Math.max(0, 0.6 - adist[cy * W + cx] * 0.21); };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (this.rock(x, y)) continue; const a = [ao4(x, y), ao4(x + 1, y), ao4(x + 1, y + 1), ao4(x, y + 1)]; if (a[0] + a[1] + a[2] + a[3] <= 0.01) continue; back.quad(gfx.white, 0, 0, 1, 1, x * TILE, y * TILE, TILE, TILE, { color: [0.03, 0.035, 0.07], valpha: a, flash: biome.painted ? 0 : -2 }); }
     function ao4(i, j) { return (ao(i - 1, j - 1) + ao(i, j - 1) + ao(i, j) + ao(i - 1, j)) / 4; }
-    // painted packs: the painted parallax already gives the depth behind the play space, so there is no recessed back wall
+    // painted packs: the recessed back wall is the pack's close-wall painting, drawn in the same band around the open space,
+    // in 8 px quads whose corner alpha comes from a blurred band (so its edge is soft, never stepped)
+    if (biome.painted && biome.layers.close) {
+      const cw = biome.layers.close, iw = cw.image.width / (cw.k || 1), ih = cw.image.height / (cw.k || 1);
+      const band = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) band[y * W + x] = bwAt(x, y) ? Math.max(0, Math.min(1, 1.15 - adist[y * W + x] * 0.2)) : 0;
+      const R2 = 2, sm = new Float32Array(W * H);   // box blur, radius 2 tiles
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let dy = -R2; dy <= R2; dy++) for (let dx = -R2; dx <= R2; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; s += band[yy * W + xx]; n++; } sm[y * W + x] = s / n; }
+      const fAt = (wx, wy) => { const fx = wx / TILE - 0.5, fy = wy / TILE - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;   // bilinear from tile centres
+        const g = (x, y) => sm[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)];
+        return Math.min(0.92, (g(x0, y0) * (1 - tx) + g(x0 + 1, y0) * tx) * (1 - ty) + (g(x0, y0 + 1) * (1 - tx) + g(x0 + 1, y0 + 1) * tx) * ty); };
+      const Q = 8, top = H * TILE;
+      for (let wy = 0; wy < H * TILE; wy += Q) for (let wx = 0; wx < W * TILE; wx += Q) {
+        const a = [fAt(wx, wy), fAt(wx + Q, wy), fAt(wx + Q, wy + Q), fAt(wx, wy + Q)]; if (a[0] + a[1] + a[2] + a[3] < 0.02) continue;
+        const u = wx % iw, d = ((top - wy - Q) % (2 * ih) + 2 * ih) % (2 * ih), mir = d >= ih, v = mir ? 2 * ih - d - Q : d;   // mirrored every repeat vertically
+        back.quad(cw, u, v, Q, Q, wx, wy, Q, Q, { valpha: a, color: [0.62, 0.62, 0.7], flipY: mir });
+      }
+    }
     if (!biome.painted) drawWang(back, bwAt, [0.3, 0.35, 0.52], (i, j) => { const f = (x, y) => { const a = adist[(y < 0 ? 0 : y >= H ? H - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)]; return 1 - Math.min(0.45, a * 0.07); }; return [f(i - 1, j - 1), f(i, j - 1), f(i, j), f(i - 1, j)]; }, true);
     const tiles = L.tiles.makeStatic();
     const RG = biome.art.gain;   // rock gain: the tilesets are painted dark, lift them so interiors keep readable texture
